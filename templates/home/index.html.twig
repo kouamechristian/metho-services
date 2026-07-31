@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Metho Services — Marché, Prestations, Location de véhicules{% endblock %}
+
+{% block body %}
+    <h1 class="page-title">Metho Services</h1>
+    <p class="page-lead">Plateforme de gestion des trois pôles d'activité de l'entreprise.</p>
+
+    <div class="card-grid">
+        <section class="card">
+            <h2>Marché</h2>
+            <ul>
+                <li>Veille et suivi des appels d'offres</li>
+                <li>Constitution et dépôt des dossiers</li>
+                <li>Suivi d'exécution des marchés</li>
+            </ul>
+            <a href="{{ path('app_marche_index') }}">Accéder au pôle Marché →</a>
+        </section>
+
+        <section class="card">
+            <h2>Prestations</h2>
+            <ul>
+                <li>Catalogue des prestations</li>
+                <li>Devis et bons de commande</li>
+                <li>Interventions et facturation</li>
+            </ul>
+            <a href="{{ path('app_prestation_index') }}">Accéder au pôle Prestations →</a>
+        </section>
+
+        <section class="card">
+            <h2>Location de véhicules</h2>
+            <ul>
+                <li>Gestion de la flotte</li>
+                <li>Réservations et contrats</li>
+                <li>Entretien et disponibilité</li>
+            </ul>
+            <a href="{{ path('app_location_index') }}">Accéder au pôle Location →</a>
+        </section>
+    </div>
+{% endblock %}

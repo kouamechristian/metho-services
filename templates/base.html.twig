@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Metho Services{% endblock %}</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.1em%22 font-size=%22104%22>🛠️</text></svg>">
+        {% block stylesheets %}
+        {% endblock %}
+
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body>
+        <header class="site-header">
+            <a class="brand" href="{{ path('app_home') }}">Metho Services</a>
+            <nav class="site-nav">
+                <a href="{{ path('app_marche_index') }}">Marché</a>
+                <a href="{{ path('app_prestation_index') }}">Prestations</a>
+                <a href="{{ path('app_location_index') }}">Location de véhicules</a>
+            </nav>
+        </header>
+
+        <main class="site-main">
+            {% for label, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="flash flash-{{ label }}">{{ message }}</div>
+                {% endfor %}
+            {% endfor %}
+
+            {% block body %}{% endblock %}
+        </main>
+
+        <footer class="site-footer">
+            <p>&copy; {{ 'now'|date('Y') }} Metho Services — Marché · Prestations · Location de véhicules</p>
+        </footer>
+    </body>
+</html>

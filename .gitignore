@@ -1,0 +1,43 @@
+# Environnements et outils locaux
+/.idea/
+/.vs/
+/.vscode/
+/.fleet/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+*.cache
+
+# Dépendances front éventuelles
+/node_modules/
+/public/build/
+npm-debug.log
+yarn-error.log
+
+# Sauvegardes et archives
+*.sql
+*.sql.gz
+*.zip
+*.tar.gz
+/var/uploads/
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> symfony/asset-mapper ###
+/public/assets/
+/assets/vendor/
+###< symfony/asset-mapper ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
