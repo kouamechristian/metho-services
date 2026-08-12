@@ -2,28 +2,151 @@ security:
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
-    # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
+
+    # Hiérarchie des rôles — accès « gros grain ».
+    # Les habilitations fines sont portées par App\Security\PermissionVoter ;
+    # la matrice complète est documentée dans docs/permissions.md.
+    #
+    # ROLE_PERSONNEL est un rôle technique : il n'est jamais attribué à un
+    # compte, il est hérité par les rôles métier internes et c'est lui qui
+    # ouvre le back office. ROLE_CLIENT ne l'obtient volontairement pas.
+    #
+    # ROLE_SUPERVISEUR n'hérite PAS des rôles opérationnels : ses droits sont
+    # énumérés dans la matrice. Cela permet d'exprimer qu'il supervise la
+    # facturation sans pouvoir la valider (séparation des tâches).
+    role_hierarchy:
+        ROLE_PERSONNEL: [ROLE_USER]
+        ROLE_CLIENT: [ROLE_USER]
+        ROLE_CHAUFFEUR: [ROLE_PERSONNEL]
+        ROLE_AGENT_COLLECTEUR: [ROLE_PERSONNEL]
+        ROLE_COMPTABLE: [ROLE_PERSONNEL]
+        ROLE_SUPERVISEUR: [ROLE_PERSONNEL]
+        ROLE_ADMIN: [ROLE_SUPERVISEUR]
+
+    # Les comptes sont chargés depuis la base, par adresse e-mail.
     providers:
-        users_in_memory: { memory: null }
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+
     firewalls:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
+
+        # --- API REST ------------------------------------------------------
+        #
+        # Trois pare-feu distincts, et non un seul : l'obtention d'un jeton et
+        # son renouvellement ne peuvent pas exiger le jeton qu'ils délivrent.
+        # Ils sont donc déclarés `stateless` et sans authentificateur JWT.
+        # L'inscription crée le compte et délivre elle-même les jetons : elle
+        # doit rester hors de tout authentificateur, sans quoi le pare-feu
+        # exigerait un jeton pour en obtenir un.
+        api_inscription:
+            pattern: ^/api/auth/inscription$
+            stateless: true
+            security: false
+
+        # Connexion par compte Google. Même raison que l'inscription : elle
+        # délivre les jetons, elle ne peut donc pas en exiger un. Ce qui
+        # authentifie ici, c'est la **signature du jeton d'identité Google**,
+        # vérifiée par App\Security\Google\VerificateurJetonGoogle — il n'y a
+        # pas d'autre preuve à présenter, et c'est délibéré.
+        api_google:
+            pattern: ^/api/auth/google$
+            stateless: true
+            security: false
+
+        api_login:
+            pattern: ^/api/auth/connexion$
+            stateless: true
+            json_login:
+                check_path: api_auth_connexion
+                username_path: email
+                password_path: motDePasse
+                success_handler: lexik_jwt_authentication.handler.authentication_success
+                failure_handler: lexik_jwt_authentication.handler.authentication_failure
+            # Un compte désactivé n'obtient pas de jeton, comme il n'ouvre pas
+            # de session sur le back office.
+            user_checker: App\Security\UserChecker
+
+        api_refresh:
+            pattern: ^/api/token/refresh$
+            stateless: true
+            refresh_jwt:
+                check_path: gesdinet_jwt_refresh_token
+
+        api:
+            pattern: ^/api
+            stateless: true
+            provider: app_user_provider
+            user_checker: App\Security\UserChecker
+            jwt: ~
+
         main:
             lazy: true
-            provider: users_in_memory
+            provider: app_user_provider
+            # Refuse la connexion (et la reprise de session) des comptes désactivés.
+            user_checker: App\Security\UserChecker
 
-            # activate different ways to authenticate
-            # https://symfony.com/doc/current/security.html#the-firewall
+            form_login:
+                login_path: app_connexion
+                check_path: app_connexion
+                username_parameter: email
+                password_parameter: password
+                enable_csrf: true
+                # Un seul formulaire pour deux publics : le personnel et les
+                # clients. C'est l'application qui reconnaît lequel se présente
+                # et l'oriente — un client envoyé sur /admin s'y verrait
+                # refuser l'accès, ce qui serait correct mais incompréhensible.
+                success_handler: App\Security\RedirectionApresConnexion
+
+            logout:
+                path: app_deconnexion
+                target: app_connexion
 
             # https://symfony.com/doc/current/security/impersonating_user.html
             # switch_user: true
 
-    # Easy way to control access for large sections of your site
-    # Note: Only the *first* access control that matches will be used
+    # Note : seule la *première* règle qui correspond est appliquée.
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        # --- API REST ------------------------------------------------------
+        # L'authentification, le renouvellement du jeton, la documentation et
+        # le catalogue public sont ouverts. Tout le reste de l'API exige un
+        # jeton valide ; l'habilitation fine est portée par chaque endpoint.
+        - { path: ^/api/auth/connexion$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/inscription$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/google$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/token/refresh$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/doc, roles: PUBLIC_ACCESS }
+        - { path: ^/api/catalogue, roles: PUBLIC_ACCESS }
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+        # Notifications des opérateurs de paiement mobile. Elles arrivent des
+        # serveurs de Wave, Orange et MTN : ni session, ni jeton, ni CSRF
+        # possibles. L'authentification est assurée par la **signature** de
+        # chaque notification, vérifiée par la passerelle correspondante — il
+        # n'y en a pas d'autre, et c'est délibéré. Voir docs/paiements.md.
+        - { path: ^/webhooks/paiement, roles: PUBLIC_ACCESS }
+        # Les vraies routes de connexion et de déconnexion ne figurent plus
+        # ici : à la racine, elles ne rencontrent aucune règle. Elles sont
+        # ouvertes parce que rien ne les ferme, et non parce qu'on a percé
+        # deux trous dans `^/admin`. Voir App\Controller\SecurityController.
+        #
+        # Restent les deux **anciennes** adresses, qui ne servent plus qu'à
+        # rediriger (config/routes.yaml). Elles ont besoin d'être exemptées,
+        # sans quoi la règle `^/admin` ci-dessous les intercepterait avant que
+        # la redirection ne s'exécute : un collaborateur connecté verrait un
+        # 403 sur un signet, là où on veut simplement le réacheminer.
+        #
+        # Ces deux lignes disparaîtront avec les redirections qu'elles servent.
+        - { path: ^/admin/connexion$, roles: PUBLIC_ACCESS }
+        - { path: ^/admin/deconnexion$, roles: PUBLIC_ACCESS }
+        # Espace client : réservé aux titulaires d'un compte client.
+        - { path: ^/espace-client, roles: ESPACE_CLIENT_ACCESS }
+        # Le back office est réservé au personnel : l'habilitation est
+        # résolue par le voter, pas par un rôle en dur.
+        - { path: ^/admin, roles: BACKOFFICE_ACCESS }
 
 when@test:
     security:

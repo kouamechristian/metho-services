@@ -1,0 +1,91 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: API Metho Services
+            version: '1.0.0'
+            description: |
+                API REST consommée par le site web et l'application mobile.
+
+                ## Authentification
+
+                Tous les endpoints exigent un jeton, **sauf** `/api/auth/connexion`,
+                `/api/token/refresh` et `/api/catalogue/*`, ouverts aux anonymes.
+
+                1. `POST /api/auth/connexion` avec `email` et `motDePasse` rend un
+                   `token` et un `refresh_token`.
+                2. Présenter le jeton à chaque appel : `Authorization: Bearer <token>`.
+                3. À l'expiration, `POST /api/token/refresh` en délivre un nouveau
+                   sans redemander le mot de passe.
+
+                ## Habilitations
+
+                Un jeton valide ne suffit pas : chaque endpoint vérifie une habilitation,
+                et ceux qui rendent un dossier vérifient en plus que le compte y a accès.
+                Un client ne voit que ses propres dossiers, un agent que ses propres
+                missions — un identifiant deviné n'ouvre rien.
+
+                ## Conventions
+
+                - Montants : **entiers en FCFA** (XOF). Le franc CFA n'ayant pas de
+                  subdivision en usage, il n'y a pas de décimales.
+                - Dates : **ISO 8601** (`2026-09-01T08:00:00+00:00`).
+                - Erreurs : `{ "erreur": "message", "details": [ { "champ": "...", "message": "..." } ] }`.
+                - Codes : `400` requête mal formée, `401` jeton absent ou expiré,
+                  `403` hors périmètre, `409` conflit métier (créneau pris, transition
+                  impossible), `422` données refusées par la validation.
+
+                ## L'argent du client
+
+                Deux natures d'argent circulent et ne se mélangent jamais : le **budget
+                confié** d'une commande Marché et la **caution** d'une location appartiennent
+                au client. Aucune réponse ne les additionne au chiffre d'affaires — elles
+                figurent toujours dans des champs distincts.
+        paths:
+            # Route fournie par gesdinet/jwt-refresh-token-bundle : elle n'a pas
+            # de contrôleur applicatif à annoter, elle est donc décrite ici.
+            /api/token/refresh:
+                post:
+                    tags: ['Authentification']
+                    summary: "Renouveler le jeton d'accès"
+                    description: "Échange un jeton de renouvellement contre un nouveau jeton d'accès, sans redemander le mot de passe."
+                    requestBody:
+                        required: true
+                        content:
+                            application/json:
+                                schema:
+                                    type: object
+                                    required: ['refresh_token']
+                                    properties:
+                                        refresh_token: { type: string }
+                    responses:
+                        '200':
+                            description: "Nouveau jeton délivré"
+                            content:
+                                application/json:
+                                    schema:
+                                        type: object
+                                        properties:
+                                            token: { type: string }
+                                            refresh_token: { type: string }
+                        '401':
+                            description: "Jeton de renouvellement inconnu ou expiré"
+        components:
+            securitySchemes:
+                Bearer:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+                    description: 'Jeton obtenu par POST /api/auth/connexion'
+        tags:
+            - { name: 'Authentification', description: 'Obtention et renouvellement des jetons' }
+            - { name: 'Catalogue public', description: 'Tarifs et flotte, accessibles sans compte' }
+            - { name: 'Pôle Marché', description: 'Commandes de courses' }
+            - { name: 'Pôle Prestations', description: 'Demandes de prestation et devis' }
+            - { name: 'Pôle Location', description: 'Disponibilités et réservations de véhicules' }
+            - { name: 'Paiements', description: 'Initiation mobile money et suivi' }
+            - { name: 'Espace client', description: 'Historique, soldes et documents' }
+            - { name: 'Espace agent', description: 'Missions, dépenses et avancement' }
+
+    areas: # to filter documented areas
+        path_patterns:
+            - ^/api(?!/doc$) # Accepts routes under /api except /api/doc

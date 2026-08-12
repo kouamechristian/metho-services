@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Le moyeu : un centre et quatre antennes.
+
+    C'est le glyphe deja affiche au demarrage et sur l'ecran de connexion
+    (`Icons.hub_outlined`). Le reprendre ici evite qu'une troisieme identite
+    visuelle apparaisse au moment ou l'utilisateur cherche l'application dans
+    son tiroir.
+
+    Dessine sur le gabarit d'icone adaptative : 108x108, dont seuls les 72x72
+    centraux sont surement visibles — le lanceur recadre le reste selon la
+    forme du systeme (cercle, carre arrondi, goutte...). Tout le trace tient
+    donc dans un rayon de 32 autour du centre (54,54), sous la limite de 33.
+    Deborder ferait rogner les antennes sur les lanceurs circulaires.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Les quatre branches, tracees avant les pastilles pour disparaitre
+         proprement sous elles. -->
+    <path
+        android:pathData="M54,54 L54,29 M54,54 L79,54 M54,54 L54,79 M54,54 L29,54"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round" />
+
+    <!-- Le moyeu. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,54 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0 Z" />
+
+    <!-- Les quatre pastilles : haut, droite, bas, gauche. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M47.5,29 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72.5,54 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M47.5,79 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22.5,54 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 Z" />
+</vector>

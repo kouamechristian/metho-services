@@ -1,0 +1,23 @@
+gesdinet_jwt_refresh_token:
+    refresh_token_class: App\Entity\RefreshToken
+
+    # Durée de vie du jeton de renouvellement : 30 jours par défaut.
+    #
+    # Long, et volontairement là aussi : c'est ce qui évite de redemander son
+    # mot de passe à un utilisateur mobile toutes les quinze minutes. Le risque
+    # est compensé par les deux réglages suivants.
+    ttl: '%env(int:JWT_REFRESH_TTL)%'
+
+    # Usage unique : chaque renouvellement invalide le jeton présenté et en
+    # délivre un nouveau. Un jeton intercepté ne sert donc qu'une fois — et son
+    # usage par l'attaquant déconnecte l'utilisateur légitime, ce qui rend
+    # l'incident visible au lieu de le laisser passer inaperçu.
+    single_use: true
+
+    # La durée ne se prolonge pas à chaque renouvellement : trente jours après
+    # la connexion, il faut ressaisir son mot de passe. Une session qui se
+    # reconduit indéfiniment n'expire jamais vraiment.
+    ttl_update: false
+
+    # Les jetons périmés se purgent avec `gesdinet:jwt:clear`, à planifier sur
+    # le serveur (voir docs/api.md).

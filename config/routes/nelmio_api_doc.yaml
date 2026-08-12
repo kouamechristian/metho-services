@@ -1,0 +1,17 @@
+# Documentation de l'API — spécification OpenAPI et interface Swagger.
+#
+# Les deux routes sont publiques (voir access_control dans security.yaml) : une
+# API dont on ne peut pas lire le contrat est inutilisable, et rien n'y est
+# exposé qu'un appel ne révélerait déjà.
+
+# Spécification OpenAPI brute, à donner à un générateur de client.
+app.swagger:
+    path: /api/doc.json
+    methods: GET
+    defaults: { _controller: nelmio_api_doc.controller.swagger }
+
+# Interface Swagger UI, pour explorer et essayer les endpoints.
+app.swagger_ui:
+    path: /api/doc
+    methods: GET
+    defaults: { _controller: nelmio_api_doc.controller.swagger_ui }

@@ -1,0 +1,18 @@
+# Servi tel quel par Apache, sans passer par le contrôleur frontal Symfony.
+#
+# Le .htaccess de `public/` renvoie vers index.php tout ce qui n'est pas un
+# fichier existant (`RewriteCond %{REQUEST_FILENAME} !-f`). Un répertoire n'en
+# étant pas un, l'URL `/metho-services/public/mobile/` tomberait sur Symfony,
+# qui répondrait 404. Les deux directives ci-dessous coupent court :
+#
+#  • DirectoryIndex sert index.html au lieu d'index.php ;
+#  • RewriteEngine Off neutralise les règles héritées du dossier parent.
+#
+# L'application utilise la stratégie d'URL à dièse (`/mobile/#/connexion`) :
+# le serveur n'a donc jamais à connaître les routes internes, il ne sert que
+# cet index. Aucune règle de réécriture supplémentaire n'est nécessaire.
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine Off
+</IfModule>

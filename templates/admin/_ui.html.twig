@@ -1,0 +1,340 @@
+{#
+    Briques d'interface du back office.
+
+    Écrites une fois, utilisées partout : un tableau, un badge ou un bouton
+    doivent se ressembler d'un écran à l'autre, sans quoi l'utilisateur
+    réapprend l'interface à chaque module.
+
+    Usage :  {% import 'admin/_ui.html.twig' as ui %}
+#}
+
+{# En-tête de page : titre, phrase d'explication, actions à droite. #}
+{% macro entete(titre, chapeau, actions) %}
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="max-w-3xl">
+            <h2 class="font-headline text-2xl font-bold text-on-surface">{{ titre }}</h2>
+            {% if chapeau %}
+                <p class="mt-1 text-sm text-on-surface-variant">{{ chapeau|raw }}</p>
+            {% endif %}
+        </div>
+        {% if actions %}
+            <div class="flex flex-wrap items-center gap-2">{{ actions|raw }}</div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# Bouton-lien. Variantes : primaire, secondaire, danger, discret. #}
+{% macro lien(chemin, libelle, icone, variante, attributs) %}
+    {% set styles = {
+        'primaire': 'bg-primary text-on-primary hover:brightness-110',
+        'secondaire': 'border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-high',
+        'danger': 'border border-error/40 bg-error-container text-on-error-container hover:brightness-105',
+        'discret': 'text-on-surface-variant hover:bg-surface-container-high'
+    } %}
+    <a href="{{ chemin }}" {{ attributs|default('')|raw }}
+       class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition
+              {{ styles[variante|default('secondaire')] }}">
+        {% if icone %}<span class="material-symbols-outlined text-[18px]">{{ icone }}</span>{% endif %}
+        {{ libelle }}
+    </a>
+{% endmacro %}
+
+{# Bouton de formulaire, mêmes variantes. #}
+{% macro bouton(libelle, icone, variante, attributs) %}
+    {% set styles = {
+        'primaire': 'bg-primary text-on-primary hover:brightness-110',
+        'secondaire': 'border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-high',
+        'danger': 'border border-error/40 bg-error-container text-on-error-container hover:brightness-105',
+        'discret': 'text-on-surface-variant hover:bg-surface-container-high underline-offset-2 hover:underline'
+    } %}
+    <button type="submit" {{ attributs|default('')|raw }}
+            class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition
+                   {{ styles[variante|default('secondaire')] }}">
+        {% if icone %}<span class="material-symbols-outlined text-[18px]">{{ icone }}</span>{% endif %}
+        {{ libelle }}
+    </button>
+{% endmacro %}
+
+{# Tuile d'indicateur. `accent` : primary, secondary, tertiary, error, outline. #}
+{% macro tuile(etiquette, valeur, note, icone, accent) %}
+    {% set couleur = accent|default('primary') %}
+    <div class="glass-card rounded-xl border-t-4 border-{{ couleur }} p-5">
+        <div class="mb-3 flex items-start justify-between gap-3">
+            <span class="rounded-lg bg-{{ couleur }}/10 p-2 text-{{ couleur }}">
+                <span class="material-symbols-outlined">{{ icone|default('insights') }}</span>
+            </span>
+            {% if note %}<span class="text-xs font-semibold text-on-surface-variant">{{ note }}</span>{% endif %}
+        </div>
+        <p class="text-label-sm uppercase tracking-wider text-on-surface-variant">{{ etiquette }}</p>
+        <p class="mt-1 font-headline text-2xl font-bold text-on-surface">{{ valeur }}</p>
+    </div>
+{% endmacro %}
+
+{# Pastille d'état. `ton` : succes, alerte, erreur, neutre. #}
+{% macro badge(libelle, ton) %}
+    {% set tons = {
+        'succes': 'bg-primary/10 text-primary border-primary/30',
+        'alerte': 'bg-secondary/10 text-secondary border-secondary/30',
+        'erreur': 'bg-error/10 text-error border-error/30',
+        'neutre': 'bg-surface-container-highest text-on-surface-variant border-outline-variant'
+    } %}
+    <span class="inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5
+                 text-xs font-semibold {{ tons[ton|default('neutre')] }}">{{ libelle }}</span>
+{% endmacro %}
+
+{# Traduit les couleurs de statut des énumérations en tons de badge. #}
+{% macro badge_statut(libelle, couleur) %}
+    {% import _self as ui %}
+    {% set tons = {'creation': 'succes', 'modification': 'alerte', 'suppression': 'erreur'} %}
+    {{ ui.badge(libelle, tons[couleur]|default('neutre')) }}
+{% endmacro %}
+
+{# Étiquette de pôle, avec sa couleur sémantique. #}
+{% macro pole(valeur, libelle) %}
+    {% set couleurs = {
+        'marche': 'border-pole-marche bg-pole-marche/10 text-pole-marche',
+        'prestation': 'border-pole-prestation bg-pole-prestation/10 text-pole-prestation',
+        'location': 'border-pole-location bg-pole-location/10 text-pole-location'
+    } %}
+    <span class="inline-flex items-center whitespace-nowrap rounded border-l-2 px-2 py-0.5 text-xs
+                 font-bold uppercase {{ couleurs[valeur]|default('border-outline bg-surface-container-high text-on-surface-variant') }}">{{ libelle }}</span>
+{% endmacro %}
+
+{# Ouverture d'une carte de filtres. Les champs suivent, puis fin_filtres(). #}
+{% macro debut_filtres(action, methode) %}
+    <form method="{{ methode|default('get') }}" action="{{ action|default('') }}"
+          class="mb-5 flex flex-col gap-4 rounded-xl border border-outline-variant
+                 bg-surface-container-low p-4 md:flex-row md:flex-wrap md:items-end">
+{% endmacro %}
+
+{% macro fin_filtres(reinitialiser) %}
+        <div class="flex items-end gap-2">
+            <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:brightness-110">
+                <span class="material-symbols-outlined text-[18px]">filter_alt</span> Filtrer
+            </button>
+            {% if reinitialiser %}
+                <a href="{{ reinitialiser }}"
+                   class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-container-high">
+                    Réinitialiser
+                </a>
+            {% endif %}
+        </div>
+    </form>
+{% endmacro %}
+
+{# Champ de filtre : liste déroulante. `options` : [{valeur, libelle}] #}
+{% macro filtre_liste(nom, libelle, options, choisi, toutes) %}
+    <div class="flex min-w-[150px] flex-1 flex-col gap-1">
+        <label for="f-{{ nom }}" class="text-label-sm uppercase tracking-wider text-on-surface-variant">{{ libelle }}</label>
+        <select id="f-{{ nom }}" name="{{ nom }}"
+                class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm
+                       focus:border-primary focus:ring-1 focus:ring-primary">
+            <option value="">{{ toutes|default('Tous') }}</option>
+            {% for option in options %}
+                <option value="{{ option.valeur }}" {{ choisi is same as(option.valeur) ? 'selected' : '' }}>{{ option.libelle }}</option>
+            {% endfor %}
+        </select>
+    </div>
+{% endmacro %}
+
+{# Champ de filtre : saisie libre (recherche, date…). #}
+{% macro filtre_champ(nom, libelle, valeur, type, marque) %}
+    <div class="flex min-w-[170px] flex-1 flex-col gap-1">
+        <label for="f-{{ nom }}" class="text-label-sm uppercase tracking-wider text-on-surface-variant">{{ libelle }}</label>
+        <input id="f-{{ nom }}" name="{{ nom }}" type="{{ type|default('text') }}" value="{{ valeur }}"
+               placeholder="{{ marque|default('') }}"
+               class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm
+                      focus:border-primary focus:ring-1 focus:ring-primary">
+    </div>
+{% endmacro %}
+
+{# Enveloppe d'un tableau : bordures, coins arrondis, défilement horizontal. #}
+{% macro debut_tableau() %}
+    <div class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
+        <div class="defilement-doux overflow-x-auto">
+            <table class="w-full border-collapse text-left text-sm">
+{% endmacro %}
+
+{% macro fin_tableau(pied) %}
+            </table>
+        </div>
+        {% if pied %}
+            <div class="border-t border-outline-variant bg-surface-container-low px-4 py-2.5 text-xs text-on-surface-variant">
+                {{ pied|raw }}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# Ligne d'en-tête. `colonnes` : liste de libellés, ou {libelle, aligne}. #}
+{% macro entetes(colonnes) %}
+    <thead>
+        <tr class="border-b border-outline-variant bg-surface-container-low">
+            {% for colonne in colonnes %}
+                {% set libelle = colonne.libelle is defined ? colonne.libelle : colonne %}
+                {% set aligne = colonne.aligne is defined ? colonne.aligne : 'left' %}
+                <th class="px-4 py-3 text-label-sm uppercase tracking-wider text-on-surface-variant"
+                    style="text-align: {{ aligne }}">{{ libelle }}</th>
+            {% endfor %}
+        </tr>
+    </thead>
+{% endmacro %}
+
+{# Ligne « aucun résultat ». #}
+{% macro vide(colonnes, message, action) %}
+    <tr>
+        <td colspan="{{ colonnes }}" class="px-4 py-10 text-center">
+            <span class="material-symbols-outlined mb-2 block text-3xl text-outline-variant">inbox</span>
+            <p class="text-sm text-on-surface-variant">{{ message }}</p>
+            {% if action %}<p class="mt-2">{{ action|raw }}</p>{% endif %}
+        </td>
+    </tr>
+{% endmacro %}
+
+{# Carte de contenu : section encadrée avec titre optionnel. #}
+{% macro debut_carte(titre, chapeau) %}
+    <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+        {% if titre %}
+            <h3 class="font-headline text-base font-bold text-on-surface">{{ titre }}</h3>
+            {% if chapeau %}<p class="mt-1 text-sm text-on-surface-variant">{{ chapeau|raw }}</p>{% endif %}
+            <div class="mt-4">
+        {% endif %}
+{% endmacro %}
+
+{% macro fin_carte(titre) %}
+        {% if titre %}</div>{% endif %}
+    </section>
+{% endmacro %}
+
+{#
+    Liste de définitions, pour les écrans de détail.
+
+    ─────────────────────────────────────────────────────────────────────────
+     LA VALEUR EST ÉCHAPPÉE PAR DÉFAUT
+
+     Cette macro rendait autrefois `ligne.valeur|raw`, sans distinction. Or la
+     plupart des valeurs qu'on lui passe viennent de la saisie : lieu de
+     livraison, nom du client, téléphone — et ces trois-là sont écrits par des
+     **visiteurs anonymes** depuis les formulaires publics.
+
+     Le balisage déposé s'exécutait donc dans la session du personnel qui
+     ouvrait le dossier. Un inconnu obtenait ainsi les droits d'un superviseur.
+
+     L'échappement est maintenant la règle. Une ligne qui porte réellement du
+     balisage — un lien, une puce d'état, un tiret grisé — le déclare avec
+     `html: true`, et prend alors la responsabilité d'échapper elle-même les
+     parties dynamiques qu'elle assemble (`|e`).
+
+         {libelle: 'Lieu', valeur: commande.lieuLivraison}                  ← échappé
+         {libelle: 'Fiche', valeur: lienClient, html: true}                 ← balisage assumé
+    ─────────────────────────────────────────────────────────────────────────
+#}
+{% macro fiche(lignes) %}
+    <dl class="divide-y divide-outline-variant text-sm">
+        {% for ligne in lignes %}
+            <div class="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-3 sm:gap-3">
+                <dt class="text-on-surface-variant">{{ ligne.libelle }}</dt>
+                <dd class="sm:col-span-2">
+                    {{- ligne.html|default(false) ? ligne.valeur|raw : ligne.valeur -}}
+                </dd>
+            </div>
+        {% endfor %}
+    </dl>
+{% endmacro %}
+
+{# Barre de progression simple, pour les taux. #}
+{% macro barre(part, couleur) %}
+    <span class="inline-flex h-2 w-full overflow-hidden rounded-full bg-surface-container-highest align-middle">
+        <span class="block h-full rounded-full bg-{{ couleur|default('primary') }}" style="width: {{ part }}%"></span>
+    </span>
+{% endmacro %}
+
+{#
+    Bouton d'une transition de workflow.
+
+    Toujours un POST porteur d'un jeton : faire avancer un dossier n'est pas
+    une lecture, et un lien suffirait à le déclencher depuis une image ou un
+    préchargement de navigateur.
+#}
+{% macro transition(action, jeton, libelle, danger) %}
+    {% import _self as ui %}
+    <form method="post" action="{{ action }}">
+        <input type="hidden" name="_token" value="{{ jeton }}">
+        {{ ui.bouton(libelle, danger|default(false) ? 'block' : 'arrow_forward',
+            danger|default(false) ? 'danger' : 'primaire') }}
+    </form>
+{% endmacro %}
+
+{#
+    Bandeau des actions ouvertes sur un dossier.
+
+    `boutons` est du balisage déjà rendu — le gabarit appelant le compose avec
+    `{% set boutons %}…{% endset %}`. Découper la macro en début/fin serait plus
+    souple, mais Twig exige qu'un `if` s'ouvre et se ferme dans la même macro.
+
+    `vide` : la phrase à afficher quand rien n'est ouvert. Dire *pourquoi* il
+    n'y a rien à faire vaut mieux qu'un bandeau absent, qui laisse croire à un
+    écran incomplet.
+#}
+{% macro avancement(boutons, vide, titre) %}
+    <section class="mb-6 rounded-xl border border-outline-variant bg-surface-container-low p-5">
+        <h3 class="mb-3 font-headline text-base font-bold text-on-surface">{{ titre|default('Avancement') }}</h3>
+        {% if vide %}
+            <p class="text-sm text-on-surface-variant">{{ vide }}</p>
+        {% else %}
+            <div class="flex flex-wrap gap-2">{{ boutons|raw }}</div>
+        {% endif %}
+    </section>
+{% endmacro %}
+
+{#
+    Encart explicatif, sous un formulaire ou une fiche.
+
+    Sert à dire *pourquoi* une règle existe — tarif figé, disponibilité
+    vérifiée — au moment où l'utilisateur s'y heurte. Une règle expliquée là
+    où elle s'applique n'a pas besoin d'être apprise ailleurs.
+#}
+{% macro note(texte, icone) %}
+    <div class="mt-5 flex max-w-3xl items-start gap-3 rounded-xl border border-outline-variant
+                bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant">
+        <span class="material-symbols-outlined mt-px text-[20px] text-on-surface-variant/70">
+            {{ icone|default('info') }}
+        </span>
+        <p>{{ texte|raw }}</p>
+    </div>
+{% endmacro %}
+
+{# Intertitre de section, dans un formulaire ou une fiche. #}
+{% macro sous_titre(libelle, chapeau) %}
+    <div class="mb-3 mt-6 border-t border-outline-variant pt-4">
+        <h3 class="font-headline text-base font-bold text-on-surface">{{ libelle }}</h3>
+        {% if chapeau %}<p class="mt-1 text-sm text-on-surface-variant">{{ chapeau|raw }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{# Barre d'actions en pied de formulaire. #}
+{% macro actions_formulaire(annuler, libelle, icone) %}
+    {% import _self as ui %}
+    <div class="mt-6 flex flex-wrap gap-2 border-t border-outline-variant pt-4">
+        {{ ui.bouton(libelle|default('Enregistrer'), icone|default('save'), 'primaire') }}
+        {{ ui.lien(annuler, 'Annuler', null, 'secondaire') }}
+    </div>
+{% endmacro %}
+
+{# Enveloppe d'un formulaire : carte de largeur lisible. #}
+{% macro debut_formulaire() %}
+    <div class="max-w-3xl rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+{% endmacro %}
+
+{% macro fin_formulaire() %}
+    </div>
+{% endmacro %}
+
+{# Lien de retour, en tête d'écran de détail. #}
+{% macro retour(chemin, libelle) %}
+    <a href="{{ chemin }}"
+       class="mb-4 inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span> {{ libelle }}
+    </a>
+{% endmacro %}

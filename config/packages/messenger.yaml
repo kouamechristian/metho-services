@@ -1,0 +1,44 @@
+framework:
+    messenger:
+        # ─────────────────────────────────────────────────────────────────
+        #  POURQUOI UNE FILE POUR LES NOTIFICATIONS
+        #
+        #  Une transition de workflow s'exécute dans une requête que quelqu'un
+        #  attend : un collecteur qui déclare une livraison, debout dans la
+        #  rue. Y greffer un appel à Firebase — et peut-être un second à une
+        #  passerelle SMS — ajouterait deux allers-retours réseau à sa
+        #  requête, et la ferait échouer si Google est lent.
+        # ─────────────────────────────────────────────────────────────────
+
+        # Les envois définitivement en échec sont conservés plutôt que perdus :
+        # une notification manquante se diagnostique, à condition d'en garder
+        # la trace.
+        failure_transport: echecs
+
+        transports:
+            # Doctrine plutôt qu'AMQP : l'hébergement est un VPS ISPConfig
+            # sans courtier de messages, et le volume — quelques envois par
+            # dossier — ne justifie pas d'en installer un.
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    # Firebase et les passerelles SMS ont des incidents courts.
+                    # Trois tentatives espacées couvrent la panne d'une minute
+                    # sans s'acharner sur une panne d'une heure.
+                    max_retries: 3
+                    delay: 5000
+                    multiplier: 3
+
+            echecs: 'doctrine://default?queue_name=echecs'
+
+        routing:
+            App\Message\NotificationAEnvoyer: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                # En test, rien ne part sur le réseau : les messages
+                # s'accumulent en mémoire et les tests les inspectent.
+                async: 'in-memory://'
+                echecs: 'in-memory://'

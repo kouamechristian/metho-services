@@ -1,0 +1,103 @@
+{#
+    Définition ou changement du mot de passe.
+
+    Le titre, l'accroche et le bouton changent selon que le compte en a déjà
+    un : « définir » et « changer » ne racontent pas la même chose, et un
+    client venu de Google n'a rien à changer.
+#}
+{% extends 'site/base.html.twig' %}
+{% import '_google.html.twig' as google_ui %}
+
+{% set premierMotDePasse = not compte.aUnMotDePasse %}
+
+{% block title %}
+    {{ premierMotDePasse ? 'Définir mon mot de passe' : 'Changer mon mot de passe' }} — Metho Services
+{% endblock %}
+
+{% block contenu %}
+    <section class="border-b border-outline-variant bg-surface-container-lowest">
+        <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+            <a href="{{ path('app_espace_client') }}"
+               class="inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary">
+                <span class="material-symbols-outlined text-[18px]">arrow_back</span> Mon espace
+            </a>
+            <h1 class="mt-3 font-headline text-2xl font-bold text-on-surface">
+                {{ premierMotDePasse ? 'Définir un mot de passe' : 'Changer mon mot de passe' }}
+            </h1>
+            <p class="mt-1 text-sm text-on-surface-variant">{{ compte.email }}</p>
+        </div>
+    </section>
+
+    <section class="py-10 sm:py-14">
+        <div class="mx-auto grid max-w-3xl gap-6 px-4 sm:px-6 lg:grid-cols-3">
+            <div class="lg:col-span-2">
+                <div class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 sm:p-8">
+                    {% if premierMotDePasse %}
+                        <div class="mb-6 flex items-start gap-3 rounded-xl border border-outline-variant
+                                    bg-surface-container-low p-4">
+                            {{ google_ui.logo() }}
+                            <p class="text-sm text-on-surface-variant">
+                                Votre compte a été créé avec Google et n'a pas encore de mot de passe.
+                                En définir un vous donnera une seconde façon d'entrer — la connexion
+                                avec Google continuera de fonctionner.
+                            </p>
+                        </div>
+                    {% endif %}
+
+                    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                        {# Même règle qu'ailleurs : on n'invite à corriger des champs
+                           que s'il y en a. Voir site/demande/_formulaire.html.twig. #}
+                        {% if not form.vars.valid and not form.vars.errors|length %}
+                            <div class="mb-5 flex items-start gap-3 rounded-md border border-error/30
+                                        bg-error-container px-4 py-3 text-sm text-on-error-container" role="alert">
+                                <span class="material-symbols-outlined text-[20px]">error</span>
+                                <p class="font-semibold">Corrigez les points signalés ci-dessous.</p>
+                            </div>
+                        {% endif %}
+                        {{ form_errors(form) }}
+
+                        <div class="space-y-4">
+                            {% if form.actuel is defined %}
+                                {{ form_row(form.actuel) }}
+                                <hr class="border-outline-variant">
+                            {% endif %}
+                            {{ form_errors(form.nouveau) }}
+                            {{ form_row(form.nouveau.first) }}
+                            {{ form_row(form.nouveau.second) }}
+                        </div>
+
+                        <div class="mt-6 flex flex-col gap-3 border-t border-outline-variant pt-5 sm:flex-row sm:items-center">
+                            <button type="submit"
+                                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5
+                                           text-sm font-bold text-on-primary transition hover:brightness-110">
+                                <span class="material-symbols-outlined text-[20px]">lock</span>
+                                {{ premierMotDePasse ? 'Définir mon mot de passe' : 'Changer mon mot de passe' }}
+                            </button>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+
+            <aside>
+                <div class="rounded-2xl border-t-4 border-primary bg-surface-container-low p-6">
+                    <h2 class="font-headline text-base font-bold text-on-surface">Bon à savoir</h2>
+                    <ul class="mt-4 space-y-3 text-sm text-on-surface-variant">
+                        {% set reperes = premierMotDePasse ? [
+                            'Vos deux façons d\'entrer coexisteront : Google, ou votre adresse et ce mot de passe.',
+                            'Choisissez-en un que vous n\'utilisez nulle part ailleurs.'
+                        ] : [
+                            'Vos autres appareils seront déconnectés : c\'est le but d\'un changement de mot de passe.',
+                            'Choisissez-en un que vous n\'utilisez nulle part ailleurs.'
+                        ] %}
+                        {% for repere in reperes %}
+                            <li class="flex gap-3">
+                                <span class="material-symbols-outlined text-[20px] text-primary">shield</span>
+                                <span>{{ repere }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </aside>
+        </div>
+    </section>
+{% endblock %}

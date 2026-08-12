@@ -1,0 +1,54 @@
+{#
+    Gabarit commun aux trois fiches de suivi de l'espace client.
+
+    Attendus : `titre`, `reference`, `statut`, `pole`, `lignes`, et
+    éventuellement `note`.
+#}
+{% extends 'site/base.html.twig' %}
+
+{% block contenu %}
+    <section class="py-10 sm:py-14">
+        <div class="mx-auto max-w-3xl px-4 sm:px-6">
+            <a href="{{ path('app_espace_client') }}"
+               class="mb-5 inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary">
+                <span class="material-symbols-outlined text-[18px]">arrow_back</span> Retour à mon espace
+            </a>
+
+            <div class="rounded-2xl border-t-4 border-{{ pole }} bg-surface-container-lowest p-6 sm:p-8">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <h1 class="font-headline text-xl font-bold text-on-surface sm:text-2xl">{{ titre }}</h1>
+                        <p class="mt-1 text-sm text-on-surface-variant">{{ reference }}</p>
+                    </div>
+                    <span class="inline-flex w-fit items-center rounded-full bg-{{ pole }}/10 px-3 py-1
+                                 text-xs font-bold text-{{ pole }}">{{ statut }}</span>
+                </div>
+
+                <dl class="mt-6 divide-y divide-outline-variant border-t border-outline-variant text-sm">
+                    {#
+                        Valeur échappée par défaut, comme dans la fiche du back
+                        office : ces lignes portent le lieu de livraison et le
+                        téléphone, saisis depuis les formulaires publics. Une
+                        ligne qui contient réellement du balisage le déclare
+                        avec `html: true` et échappe elle-même ses parties
+                        dynamiques.
+                    #}
+                    {% for ligne in lignes %}
+                        <div class="grid grid-cols-1 gap-1 py-3 sm:grid-cols-3 sm:gap-3">
+                            <dt class="text-on-surface-variant">{{ ligne.libelle }}</dt>
+                            <dd class="sm:col-span-2">
+                                {{- ligne.html|default(false) ? ligne.valeur|raw : ligne.valeur -}}
+                            </dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+
+                {% if note is defined and note %}
+                    <p class="mt-6 rounded-lg bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant">
+                        {{ note }}
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+{% endblock %}

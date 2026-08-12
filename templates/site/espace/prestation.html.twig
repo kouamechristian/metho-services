@@ -1,0 +1,179 @@
+{#
+    Suivi d'une prestation, côté client.
+
+    Même construction que le suivi d'une commande Marché : frise d'avancement,
+    disposition en bento, et les pièces du dossier. Ce qui change tient au
+    métier — une prestation ne consomme pas un budget confié, elle se livre.
+#}
+{% extends 'site/base.html.twig' %}
+{% import '_frise_commande.html.twig' as frise %}
+{% import 'site/espace/_reglement.html.twig' as reglementUi %}
+
+{% block title %}Prestation n°{{ prestation.id }} — Metho Services{% endblock %}
+
+{% set annulee = prestation.statut.rangDeSuivi is null %}
+{% set livres = prestation.livrables|filter(l => l.estLivre) %}
+
+{% block contenu %}
+    <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+        <a href="{{ path('app_espace_client') }}"
+           class="mb-5 inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span> Retour à mon espace
+        </a>
+
+        <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+                <h1 class="font-headline text-2xl font-bold text-pole-prestation">{{ prestation.type.libelle }}</h1>
+                <p class="mt-1 text-sm text-on-surface-variant">
+                    Devis n° {{ prestation.id }} du {{ prestation.dateCreation|date('d/m/Y') }}
+                    {% if prestation.lieu %} · {{ prestation.lieu }}{% endif %}
+                </p>
+            </div>
+            <span class="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold
+                         {{ annulee ? 'bg-error-container text-on-error-container'
+                                    : 'bg-pole-prestation/10 text-pole-prestation' }}">
+                <span class="material-symbols-outlined text-[16px]">{{ annulee ? 'cancel' : 'movie' }}</span>
+                {{ prestation.statut.libelle }}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-12">
+
+            {# --- Frise ------------------------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-6 md:col-span-8">
+                <h2 class="mb-6 flex items-center gap-2 font-headline text-lg font-bold text-pole-prestation">
+                    <span class="material-symbols-outlined">analytics</span> Suivi d'avancement
+                </h2>
+
+                {% if annulee %}
+                    {{ frise.annulee('Cette prestation a été annulée. Aucun montant ne reste dû.') }}
+                {% else %}
+                    {{ frise.avancement(etapes, prestation.statut.rangDeSuivi, 'pole-prestation') }}
+                {% endif %}
+            </section>
+
+            {# --- L'intervenant ------------------------------------------ #}
+            <section class="rounded-2xl bg-pole-prestation/10 p-6 md:col-span-4">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-prestation">Votre intervenant</h2>
+
+                {% if prestation.agentAffecte %}
+                    {% set nom = prestation.agentAffecte.nomComplet %}
+                    <div class="flex items-center gap-4">
+                        <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full
+                                     bg-pole-prestation text-lg font-bold text-white">
+                            {{ nom|split(' ')|map(m => m|first)|join('')|slice(0, 2)|upper }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate font-bold text-on-surface">{{ nom }}</p>
+                            <p class="text-xs text-on-surface-variant">Agent affecté</p>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="text-sm text-on-surface-variant">
+                        L'intervenant sera désigné à la planification. Nous vous préviendrons.
+                    </p>
+                {% endif %}
+
+                <dl class="mt-5 space-y-2 border-t border-outline-variant pt-4 text-sm">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-on-surface-variant">Date prévue</dt>
+                        <dd class="text-right font-semibold">
+                            {{ prestation.datePrevue ? prestation.datePrevue|date('d/m/Y à H:i') : 'à convenir' }}
+                        </dd>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-on-surface-variant">Lieu</dt>
+                        <dd class="text-right font-semibold">{{ prestation.lieu ?: 'sans objet' }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            {# --- Le devis et le règlement -------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-high p-6 md:col-span-4">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-prestation">Devis et règlement</h2>
+                {{ reglementUi.solde(reglement, 'pole-prestation') }}
+                <p class="mt-4 text-xs text-on-surface-variant">
+                    Le tarif est figé au devis : une évolution ultérieure de notre grille restera
+                    sans effet sur celui-ci. Formule retenue : {{ prestation.tarif.libelle }}.
+                </p>
+            </section>
+
+            {# --- La prestation elle-même --------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 md:col-span-8">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-prestation">Ce qui est prévu</h2>
+
+                {% set options = prestation.optionsLisibles %}
+                {% if options is empty %}
+                    <p class="text-sm text-on-surface-variant">
+                        Aucune option particulière n'a été retenue sur ce devis.
+                    </p>
+                {% else %}
+                    <dl class="divide-y divide-outline-variant text-sm">
+                        {% for libelle, valeur in options %}
+                            <div class="grid grid-cols-1 gap-1 py-3 sm:grid-cols-3 sm:gap-3">
+                                <dt class="text-on-surface-variant">{{ libelle }}</dt>
+                                <dd class="font-semibold sm:col-span-2">{{ valeur }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+            </section>
+
+            {# --- Les livrables ------------------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-6 md:col-span-8">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="font-headline text-lg font-bold text-pole-prestation">Vos livrables</h2>
+                    {% if prestation.livrables is not empty %}
+                        <span class="rounded-full bg-pole-prestation/10 px-3 py-1 text-xs font-semibold text-pole-prestation">
+                            {{ livres|length }} sur {{ prestation.livrables|length }} remis
+                        </span>
+                    {% endif %}
+                </div>
+
+                {% if prestation.livrables is empty %}
+                    <p class="text-sm text-on-surface-variant">
+                        Rien n'est encore prévu à la remise. Les pièces livrées apparaîtront ici,
+                        téléchargeables.
+                    </p>
+                {% else %}
+                    <ul class="divide-y divide-outline-variant text-sm">
+                        {% for livrable in prestation.livrables %}
+                            <li class="flex items-center justify-between gap-3 py-3">
+                                <span class="min-w-0">
+                                    <span class="block truncate font-semibold text-on-surface">
+                                        {{ livrable.description }}
+                                    </span>
+                                    <span class="block text-xs text-on-surface-variant">
+                                        {%- if livrable.estLivre -%}
+                                            remis le {{ livrable.dateLivraison|date('d/m/Y') }}
+                                        {%- else -%}
+                                            en cours de préparation
+                                        {%- endif -%}
+                                    </span>
+                                </span>
+
+                                {% if livrable.estLivre %}
+                                    <a href="{{ path('app_espace_client_livrable', {id: livrable.id}) }}"
+                                       class="inline-flex shrink-0 items-center gap-1 font-semibold
+                                              text-pole-prestation hover:underline">
+                                        <span class="material-symbols-outlined text-[18px]">download</span>
+                                        Télécharger
+                                    </a>
+                                {% else %}
+                                    <span class="shrink-0 text-xs text-outline">à venir</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            {# --- Les pièces ---------------------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 md:col-span-4">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-prestation">Devis et factures</h2>
+                {{ reglementUi.documents(documents, 'pole-prestation') }}
+            </section>
+        </div>
+    </section>
+{% endblock %}

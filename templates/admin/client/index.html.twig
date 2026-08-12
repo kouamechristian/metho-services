@@ -1,0 +1,63 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Clients{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('CLIENT_MANAGE') %}
+        {{ ui.lien(path('app_admin_client_new'), 'Nouveau client', 'person_add', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Répertoire des clients',
+        'Le point de convergence des trois pôles : ce qu\'un client a commandé, ce qu\'il doit, ce qu\'on lui a facturé.'
+    ) }}
+
+    {{ ui.debut_filtres(path('app_admin_client_index')) }}
+        {{ ui.filtre_champ('q', 'Recherche', recherche, 'search', 'Nom, e-mail, téléphone…') }}
+    {{ ui.fin_filtres(recherche ? path('app_admin_client_index') : null) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'Client', 'Contact', 'Lieu',
+            {libelle: 'Compte', aligne: 'center'},
+            {libelle: 'Client depuis', aligne: 'right'},
+            ''
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for client in clients %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-3">
+                        <a class="font-semibold text-primary hover:underline"
+                           href="{{ path('app_admin_client_show', {id: client.id}) }}">{{ client.nom }}</a>
+                    </td>
+                    <td class="px-4 py-3 text-on-surface-variant">
+                        {% if client.telephonePrincipal %}{{ client.telephonePrincipal.numero }}<br>{% endif %}
+                        {% if client.email %}<span class="text-xs">{{ client.email }}</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-on-surface-variant">{{ client.lieuHabitation }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {% if client.user %}
+                            {{ ui.badge('Espace client', 'succes') }}
+                        {% else %}
+                            <span class="text-xs text-outline">aucun</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap text-on-surface-variant">
+                        {{ client.dateCreation|date('d/m/Y') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <a class="text-sm text-on-surface-variant hover:text-primary"
+                           href="{{ path('app_admin_client_show', {id: client.id}) }}">Consulter</a>
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(6, recherche
+                    ? 'Aucun client ne correspond à cette recherche.'
+                    : 'Aucun client enregistré.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(clients|length ~ ' client(s) affiché(s).') }}
+{% endblock %}

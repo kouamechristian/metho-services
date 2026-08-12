@@ -16,4 +16,14 @@ return [
         'path' => './assets/app.js',
         'entrypoint' => true,
     ],
+    /*
+     * Animations de la coquille publique. Point d'entrée distinct, et non un
+     * import depuis `app.js` : `app.js` est chargé partout, y compris par le
+     * back office, dont la barre latérale n'a que faire d'un effet de
+     * défilement écrit pour l'en-tête du site vitrine.
+     */
+    'vitrine' => [
+        'path' => './assets/vitrine.js',
+        'entrypoint' => true,
+    ],
 ];

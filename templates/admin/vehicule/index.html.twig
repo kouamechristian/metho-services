@@ -1,0 +1,108 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Parc de véhicules{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('RESERVATION_VIEW') %}
+        {{ ui.lien(path('app_admin_reservation_calendrier'), 'Calendrier', 'calendar_month', 'secondaire') }}
+    {% endif %}
+    {% if is_granted('VEHICULE_MANAGE') %}
+        {{ ui.lien(path('app_admin_vehicule_new'), 'Nouveau véhicule', 'add', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Parc de véhicules',
+        'La flotte du pôle Location. <strong>Seul un véhicule disponible</strong> peut être engagé sur une nouvelle réservation.'
+    ) }}
+
+    {# --- Effectifs par état ------------------------------------------- #}
+    {% set accents = {'disponible': 'primary', 'loue': 'tertiary', 'maintenance': 'secondary'} %}
+    {% set icones = {'disponible': 'check_circle', 'loue': 'key', 'maintenance': 'build'} %}
+
+    <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        {% for etat in etats %}
+            {{ ui.tuile(
+                etat.libelle,
+                effectifs[etat.value],
+                effectifs[etat.value] > 1 ? 'véhicules' : 'véhicule',
+                icones[etat.value]|default('directions_car'),
+                accents[etat.value]|default('primary')
+            ) }}
+        {% endfor %}
+    </div>
+
+    {# --- Filtres ------------------------------------------------------- #}
+    {{ ui.debut_filtres(path('app_admin_vehicule_index')) }}
+        {% set optionsEtat = [] %}
+        {% for etat in etats %}
+            {% set optionsEtat = optionsEtat|merge([{valeur: etat.value, libelle: etat.libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('etat', 'État', optionsEtat, etatFiltre ? etatFiltre.value : '', 'Tous les états') }}
+
+        {% set optionsCategorie = [] %}
+        {% for categorie in categories %}
+            {% set optionsCategorie = optionsCategorie|merge([{valeur: categorie.value, libelle: categorie.libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('categorie', 'Catégorie', optionsCategorie, categorieFiltre ? categorieFiltre.value : '', 'Toutes les catégories') }}
+    {{ ui.fin_filtres(etatFiltre or categorieFiltre ? path('app_admin_vehicule_index') : null) }}
+
+    {# --- Le parc ------------------------------------------------------- #}
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            '', 'Immatriculation', 'Marque et modèle', 'Catégorie',
+            {libelle: 'Places', aligne: 'right'},
+            {libelle: 'État', aligne: 'center'},
+            ''
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for vehicule in vehicules %}
+                <tr class="transition-colors hover:bg-surface-container-low {{ vehicule.estDisponible ? '' : 'opacity-70' }}">
+                    <td class="px-4 py-3">
+                        {% if vehicule.aUnePhoto %}
+                            <a href="{{ path('app_admin_vehicule_photo', {id: vehicule.id}) }}"
+                               target="_blank" rel="noopener">
+                                <img class="h-11 w-16 rounded-md border border-outline-variant object-cover"
+                                     src="{{ path('app_admin_vehicule_photo', {id: vehicule.id}) }}"
+                                     alt="Photo du véhicule {{ vehicule.immatriculation }}">
+                            </a>
+                        {% else %}
+                            <span class="flex h-11 w-16 items-center justify-center rounded-md
+                                         border border-dashed border-outline-variant text-outline-variant">
+                                <span class="material-symbols-outlined text-[20px]">directions_car</span>
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap font-semibold">
+                        <a class="text-primary hover:underline"
+                           href="{{ path('app_admin_vehicule_show', {id: vehicule.id}) }}">{{ vehicule.immatriculation }}</a>
+                    </td>
+                    <td class="px-4 py-3">{{ vehicule.designation }}</td>
+                    <td class="px-4 py-3 text-on-surface-variant">{{ vehicule.categorie.libelle }}</td>
+                    <td class="px-4 py-3 text-right text-on-surface-variant">{{ vehicule.nombrePlaces }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {{ ui.badge_statut(vehicule.etat.libelle, vehicule.etat.couleur) }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        {% if is_granted('VEHICULE_MANAGE') %}
+                            <a class="text-sm text-on-surface-variant hover:text-primary"
+                               href="{{ path('app_admin_vehicule_edit', {id: vehicule.id}) }}">Modifier</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                {% if etatFiltre or categorieFiltre %}
+                    {{ ui.vide(7, 'Aucun véhicule ne correspond à ce filtre.') }}
+                {% else %}
+                    {{ ui.vide(7, 'Le parc est vide.', is_granted('VEHICULE_MANAGE')
+                        ? ui.lien(path('app_admin_vehicule_new'), 'Ajouter le premier véhicule', 'add', 'primaire')
+                        : null) }}
+                {% endif %}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(
+        'L\'état « loué » ne dit rien de l\'avenir : ce sont les réservations qui décrivent les périodes occupées.'
+    ) }}
+{% endblock %}

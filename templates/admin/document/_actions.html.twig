@@ -1,0 +1,78 @@
+{#
+    Boutons d'émission et liste des documents déjà émis pour un dossier.
+
+    Inclus par les fiches des trois pôles :
+
+        {% include 'admin/document/_actions.html.twig' with {
+            pole: 'prestation', dossier: prestation, documents: documentsEmis
+        } %}
+
+    L'émission est un POST avec jeton : elle consomme un numéro de série, ce
+    qu'un simple lien ne doit jamais pouvoir déclencher.
+#}
+{% import 'admin/_ui.html.twig' as ui %}
+
+<section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+    <h3 class="font-headline text-base font-bold text-on-surface">Devis et factures</h3>
+    <p class="mt-1 text-sm text-on-surface-variant">
+        Un numéro attribué ne l'est jamais deux fois : la numérotation est continue et définitive.
+    </p>
+
+    {% if is_granted('DEVIS_CREATE') or is_granted('FACTURE_CREATE') %}
+        <div class="mt-4 flex flex-wrap gap-2">
+            {% if is_granted('DEVIS_CREATE') %}
+                <form method="post"
+                      action="{{ path('app_admin_document_emettre', {type: 'devis', pole: pole, id: dossier.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('document' ~ pole ~ dossier.id) }}">
+                    {{ ui.bouton('Émettre un devis', 'request_quote', 'secondaire') }}
+                </form>
+            {% endif %}
+            {% if is_granted('FACTURE_CREATE') %}
+                <form method="post"
+                      action="{{ path('app_admin_document_emettre', {type: 'facture', pole: pole, id: dossier.id}) }}"
+                      onsubmit="return confirm('Émettre une facture ? Le numéro attribué ne sera jamais réutilisé.');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('document' ~ pole ~ dossier.id) }}">
+                    {{ ui.bouton('Émettre la facture', 'receipt_long', 'primaire') }}
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% set documents = documents|default([]) %}
+
+    <div class="mt-4">
+        {% if documents is not empty %}
+            {{ ui.debut_tableau() }}
+                {{ ui.entetes([
+                    'Numéro', {libelle: 'Type', aligne: 'center'}, 'Émis le',
+                    {libelle: 'Net à payer', aligne: 'right'}, ''
+                ]) }}
+                <tbody class="divide-y divide-outline-variant">
+                    {% for document in documents %}
+                        <tr class="transition-colors hover:bg-surface-container-low">
+                            <td class="px-4 py-3 whitespace-nowrap font-mono text-xs font-semibold">{{ document.numero }}</td>
+                            <td class="px-4 py-3 text-center">
+                                {{ ui.badge(document.type.libelle, document.type.value == 'facture' ? 'succes' : 'alerte') }}
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-on-surface-variant">
+                                {{ document.dateEmission|date('d/m/Y') }}
+                            </td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap font-semibold">
+                                {{ document.totalTtc|number_format(0, ',', ' ') }} FCFA
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <a class="inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary"
+                                   href="{{ path('app_admin_document_pdf', {id: document.id}) }}"
+                                   target="_blank" rel="noopener">
+                                    <span class="material-symbols-outlined text-[18px]">download</span> PDF
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            {{ ui.fin_tableau() }}
+        {% else %}
+            <p class="text-sm text-on-surface-variant">Aucun document émis pour ce dossier.</p>
+        {% endif %}
+    </div>
+</section>

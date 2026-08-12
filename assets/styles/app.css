@@ -1,117 +1,288 @@
-:root {
-    --color-bg: #f6f7f9;
-    --color-surface: #ffffff;
-    --color-text: #1c2430;
-    --color-muted: #5d6b7a;
-    --color-accent: #0f6fd1;
-    --color-border: #dfe4ea;
-    --radius: 10px;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===========================================================================
+   Thème « Horizon Ivoirien » — back office
+   ---------------------------------------------------------------------------
+   Les jetons de couleur, de typographie et d'espacement vivent dans
+   tailwind.config.js, repris de DESIGN.md. Ce fichier ne porte que ce que les
+   classes utilitaires ne savent pas exprimer : quelques composants récurrents
+   et les styles hérités du site public.
+   =========================================================================== */
+
+@layer base {
+    body {
+        @apply font-body bg-surface text-on-surface antialiased;
+    }
+
+    h1, h2, h3, h4 {
+        @apply font-headline;
+    }
+
+    /* Les icônes Material : alignées sur la ligne de base du texte. */
+    .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        vertical-align: middle;
+        user-select: none;
+    }
 }
 
-* {
-    box-sizing: border-box;
+@layer components {
+    /* Carte « verre » des maquettes : fond translucide, ombre douce teintée.
+       Le flou est coûteux à l'affichage ; il reste discret et n'est appliqué
+       qu'ici, sur des surfaces de taille modeste. */
+    .glass-card {
+        background: rgba(255, 255, 255, .82);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(190, 201, 196, .5);
+        box-shadow: 0 4px 12px rgba(0, 83, 68, .06);
+    }
+
+    /* Zone de défilement horizontal des tableaux larges : la barre reste
+       discrète mais visible, sinon on ne devine pas qu'il y a plus à droite. */
+    .defilement-doux::-webkit-scrollbar { height: 8px; }
+    .defilement-doux::-webkit-scrollbar-thumb {
+        @apply bg-outline-variant rounded-full;
+    }
+
+    /* -----------------------------------------------------------------
+       Occupation du parc — calendrier des disponibilités et pilotage
+       -----------------------------------------------------------------
+       Ces six états se lisent côte à côte, sur une grille dense. La couleur
+       seule ne suffirait pas : deux d'entre eux portent des hachures, ce qui
+       les distingue même en niveaux de gris ou pour un œil daltonien.
+
+       Ils vivent ici plutôt qu'en classes utilitaires parce qu'un dégradé
+       répété ne s'exprime pas en utilitaires lisibles, et surtout parce que
+       les deux écrans qui les emploient doivent employer *exactement* la même
+       échelle : la même couleur doit vouloir dire la même chose partout. */
+    .occupation-libre        { @apply bg-surface-container-lowest; }
+    .occupation-reserve      { @apply bg-primary-fixed-dim; }
+    .occupation-en_cours     { @apply bg-primary; }
+    .occupation-termine      { @apply bg-surface-container-highest; }
+
+    .occupation-demande {
+        background: repeating-linear-gradient(45deg,
+            theme('colors.secondary-fixed') 0 5px,
+            theme('colors.secondary-fixed-dim') 5px 10px);
+    }
+
+    .occupation-maintenance {
+        background: repeating-linear-gradient(45deg,
+            theme('colors.error-container') 0 5px,
+            theme('colors.tertiary-fixed') 5px 10px);
+    }
+
+    /* Pastille de légende : le même aplat que la case qu'elle explique. */
+    .pastille-occupation {
+        @apply inline-block h-3.5 w-3.5 shrink-0 rounded border border-outline-variant align-middle;
+    }
+
+    /* -----------------------------------------------------------------
+       Site vitrine — reprise littérale de la maquette
+       -----------------------------------------------------------------
+       Ces règles sont recopiées telles quelles depuis
+       `site_vitrine_metho_services.html`. Elles ne sont pas retouchées : la
+       maquette fait foi sur l'apparence du site public.
+
+       Elles vivent ici plutôt qu'en ligne dans le gabarit pour une seule
+       raison — une balise <style> dans un gabarit Twig échappe au build et
+       n'est donc ni minifiée, ni versionnée par l'AssetMapper. */
+
+    /* Grille douze colonnes des cartes de pôles. */
+    .bento-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 24px;
+    }
+
+    /* Les deux maquettes déclarent `.glass-effect` avec une opacité
+       différente — 0.7 pour l'accueil, 0.8 pour la page Marché. L'accueil ne
+       l'applique nulle part ; c'est donc la valeur de la page Marché, seule à
+       s'en servir (barre de navigation basse), qui est retenue. */
+    .glass-effect {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Ombre teintée du vert primaire. Les maquettes Marché et Location la
+       déclarent sous deux noms et deux opacités : chacune garde la sienne. */
+    .tonal-shadow-primary {
+        box-shadow: 0 8px 30px rgba(0, 83, 68, 0.1);
+    }
+
+    .tonal-shadow {
+        box-shadow: 0 8px 30px rgba(0, 83, 68, 0.08);
+    }
+
+    /* Filets de tête des cartes de la maquette Location : vert pour la flotte
+       courante, or pour le segment luxe. */
+    .car-card-border {
+        border-top: 4px solid theme('colors.primary');
+    }
+
+    .luxury-card-border {
+        border-top: 4px solid theme('colors.secondary');
+    }
+
+    /* Filet de tête des cartes du pôle Marché, à la couleur secondaire. */
+    .service-border-market {
+        border-top: 4px solid theme('colors.secondary');
+    }
+
+    /* Défilement horizontal sans barre apparente.
+       La maquette Marché pose cette classe sur le carrousel de témoignages
+       mais ne la définit nulle part : sans elle, une barre de défilement
+       traverse la bande de cartes. */
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Soulèvement des cartes de catégorie au survol.
+       La maquette Marché l'obtient en JavaScript, en écrivant `style.transform`
+       sur chaque `.group` au survol. La règle est ici en CSS : même
+       déplacement, même durée, mais sans écouteur — et le survol continue de
+       fonctionner si le script ne charge pas. */
+    #categories .group {
+        transition: transform .3s ease;
+    }
+
+    #categories .group:hover {
+        transform: translateY(-8px);
+    }
+
+    /* Apparition au défilement, déclarée par la maquette Prestations.
+       L'état masqué n'est appliqué que si le script a pu retirer `visible` —
+       voir assets/vitrine.js. Sans JavaScript, la classe `visible` posée dans
+       le gabarit reste, et le contenu s'affiche normalement : une page dont le
+       texte dépendrait d'un `IntersectionObserver` serait blanche pour qui ne
+       l'exécute pas. */
+    .reveal-on-scroll {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: all 0.6s ease-out;
+    }
+
+    .reveal-on-scroll.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    /* Léger soulèvement au survol, avec un rebond en fin de course. */
+    .hover-lift {
+        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .hover-lift:hover {
+        transform: translateY(-4px);
+    }
+
+    /* Ombres teintées, une par pôle. */
+    .shadow-pole-green { box-shadow: 0 8px 30px rgba(0, 83, 68, 0.08); }
+    .shadow-pole-blue  { box-shadow: 0 8px 30px rgba(0, 109, 91, 0.08); }
+    .shadow-pole-slate { box-shadow: 0 8px 30px rgba(110, 121, 117, 0.08); }
 }
 
-body {
-    margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background-color: var(--color-bg);
-    color: var(--color-text);
-    line-height: 1.55;
+/* ===========================================================================
+   Carte « verre » de la maquette Prestations
+   ---------------------------------------------------------------------------
+   Le nom `.glass-card` est déjà pris : le back office l'emploie sur ses
+   tuiles de tableau de bord et son écran de connexion, avec un fond plus
+   dense, un flou plus court et une bordure teintée.
+
+   La maquette Prestations en veut une version plus transparente et plus
+   floue, et pose sa propre bordure en classe utilitaire (`border-white/40`).
+   Comme pour les rayons d'arrondi, sa définition ne vaut donc que sous
+   `.vitrine` ; le back office garde la sienne.
+   =========================================================================== */
+.vitrine .glass-card {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 0;
+    box-shadow: none;
 }
 
-a {
-    color: var(--color-accent);
-    text-decoration: none;
+/* La maquette Location déclare la même classe avec un fond un peu plus dense
+   et sa propre bordure — ses cartes se détachent sur des photos, là où celle
+   des Prestations se pose sur un aplat clair. D'où ce second jeu, réservé à
+   la page qui porte `.vitrine-location`. */
+.vitrine-location .glass-card {
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(224, 224, 224, 0.5);
 }
 
-a:hover {
-    text-decoration: underline;
-}
+/* ===========================================================================
+   Champs du formulaire de devis express
+   ---------------------------------------------------------------------------
+   La maquette habille ses champs à la main
+   (`bg-surface-container-high border-none rounded-lg p-stack-md …`). Le
+   formulaire réel, lui, est rendu par le thème Tailwind de Symfony, qui pose
+   ses propres classes.
 
-.site-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 1.5rem;
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-}
-
-.brand {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--color-text);
-}
-
-.site-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.25rem;
-}
-
-.site-main {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 2rem 1.5rem 3rem;
-}
-
-.site-footer {
-    padding: 1.5rem;
-    text-align: center;
-    color: var(--color-muted);
-    font-size: .9rem;
-}
-
-.page-title {
-    margin: 0 0 .25rem;
-}
-
-.page-lead {
-    margin: 0 0 2rem;
-    color: var(--color-muted);
-}
-
-.card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 1.25rem;
-}
-
-.card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 1.25rem;
-}
-
-.card h2 {
+   Faire cohabiter les deux jeux d'utilitaires reviendrait à parier sur l'ordre
+   du CSS compilé. La mise en forme de la maquette est donc reprise ici en
+   règles CSS : la spécificité (0,2,1) l'emporte sur les utilitaires du thème
+   (0,1,0), quel que soit cet ordre.
+   =========================================================================== */
+.vitrine .champs-devis input:not([type='checkbox']):not([type='hidden']),
+.vitrine .champs-devis select,
+.vitrine .champs-devis textarea {
+    width: 100%;
     margin-top: 0;
-    font-size: 1.15rem;
+    background-color: theme('colors.surface-container-high');
+    border: 0;
+    border-radius: 0.5rem;
+    padding: theme('spacing.stack-md');
+    box-shadow: none;
+    transition: all .15s ease;
 }
 
-.card ul {
-    margin: 0 0 1rem;
-    padding-left: 1.1rem;
-    color: var(--color-muted);
+.vitrine .champs-devis input:focus,
+.vitrine .champs-devis select:focus,
+.vitrine .champs-devis textarea:focus {
+    outline: 0;
+    background-color: #fff;
+    box-shadow: 0 0 0 2px theme('colors.primary');
 }
 
-.flash {
-    padding: .75rem 1rem;
-    border-radius: var(--radius);
-    margin-bottom: 1rem;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
+.vitrine .champs-devis label {
+    display: block;
+    margin-bottom: theme('spacing.base');
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.05em;
+    font-weight: 600;
 }
 
-.flash-success {
-    border-color: #b7e0c2;
-    background: #eaf7ee;
-}
+/* ===========================================================================
+   Rayons d'arrondi de la maquette vitrine
+   ---------------------------------------------------------------------------
+   Seul point où la maquette et le thème du back office divergent :
 
-.flash-error {
-    border-color: #eab3b3;
-    background: #fbeaea;
-}
+       maquette : rounded-lg = 0.5rem   rounded-xl = 0.75rem
+       thème    : rounded-lg = 1rem     rounded-xl = 1.5rem
+
+   Les deux valeurs sont légitimes, et aucune ne peut céder. Aligner le thème
+   sur la maquette redessinerait d'un coup les cinquante-huit endroits du back
+   office qui emploient ces classes ; garder le thème donnerait au site vitrine
+   des angles plus ronds que ceux dessinés.
+
+   L'échelle de la maquette est donc rétablie **sous `.vitrine` seulement**,
+   c'est-à-dire sur la page d'accueil et nulle part ailleurs. La spécificité
+   (0,2,0) l'emporte sur l'utilitaire de Tailwind (0,1,0) sans `!important`.
+
+   Les autres rayons employés par la maquette — `rounded-full`, `rounded-2xl`,
+   `rounded-3xl` — portent déjà la même valeur des deux côtés et ne sont pas
+   repris ici.
+   =========================================================================== */
+.vitrine .rounded-lg { border-radius: 0.5rem; }
+.vitrine .rounded-xl { border-radius: 0.75rem; }
+

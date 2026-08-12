@@ -1,0 +1,6 @@
+symfonycasts_tailwind:
+    # Binaire Tailwind autonome : ni Node, ni npm sur le serveur.
+    # Version épinglée pour que le rendu ne bouge pas d'un déploiement à
+    # l'autre — une montée de version de Tailwind peut changer des styles.
+    binary_version: 'v3.4.17'
+    input_css: 'assets/styles/app.css'

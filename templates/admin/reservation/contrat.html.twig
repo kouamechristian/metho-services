@@ -1,0 +1,220 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Contrat {{ reservation.numeroContrat }} — Metho Services{% endblock %}
+
+{% block stylesheets %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+    {#
+        Réglages propres au papier. Ils tiennent en trois lignes et ne servent
+        qu'ici : les porter dans la feuille de style commune obligerait à les
+        lire sur tous les écrans qui ne s'impriment jamais.
+    #}
+    <style>
+        @page { size: A4; margin: 16mm 14mm; }
+        @media print {
+            html, body { background: #fff !important; }
+            .contrat-page { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+        }
+    </style>
+{% endblock %}
+
+{#
+    Le contrat est un document, pas un écran : il remplace toute la coquille —
+    ni menu, ni pied de page du site — pour que ce qui s'affiche soit
+    exactement ce qui s'imprimera.
+#}
+{% block page %}
+    <div class="min-h-screen bg-surface-container py-6 print:bg-white print:py-0">
+        {# --- Barre d'outils, absente du papier -------------------------- #}
+        <div class="mx-auto mb-5 flex max-w-[210mm] flex-wrap items-center justify-between gap-3 px-4 print:hidden">
+            <a href="{{ path('app_admin_reservation_show', {id: reservation.id}) }}"
+               class="inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary">
+                <span class="material-symbols-outlined text-[18px]">arrow_back</span> Retour à la réservation
+            </a>
+            <button type="button" onclick="window.print()"
+                    class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm
+                           font-semibold text-on-primary transition hover:brightness-110">
+                <span class="material-symbols-outlined text-[18px]">print</span> Imprimer le contrat
+            </button>
+        </div>
+
+        <article class="contrat-page mx-auto max-w-[210mm] bg-white p-10 text-[13px] leading-relaxed
+                        text-neutral-900 shadow-sm print:max-w-none">
+            {# --- En-tête ------------------------------------------------ #}
+            <header class="mb-8 flex flex-wrap items-start justify-between gap-6 border-b-2 border-neutral-900 pb-5">
+                <div>
+                    <p class="font-headline text-xl font-extrabold tracking-tight">Metho Services</p>
+                    <p class="text-xs uppercase tracking-widest text-neutral-500">Pôle Location de véhicules</p>
+                </div>
+                <div class="text-right">
+                    <h1 class="font-headline text-lg font-bold">Contrat de location</h1>
+                    <p class="font-mono text-sm font-semibold">{{ reservation.numeroContrat }}</p>
+                    <p class="text-xs text-neutral-500">Édité le {{ editeLe|date('d/m/Y à H:i') }}</p>
+                </div>
+            </header>
+
+            {# --- 1. Les parties ----------------------------------------- #}
+            <section class="mb-7 break-inside-avoid">
+                <h2 class="mb-3 font-headline text-sm font-bold uppercase tracking-wider">1. Les parties</h2>
+                <div class="grid gap-6 sm:grid-cols-2">
+                    <div>
+                        <h3 class="mb-1 text-xs uppercase tracking-wider text-neutral-500">Le loueur</h3>
+                        <p><strong>Metho Services</strong><br>Pôle Location de véhicules</p>
+                    </div>
+                    <div>
+                        <h3 class="mb-1 text-xs uppercase tracking-wider text-neutral-500">Le locataire</h3>
+                        <p>
+                            <strong>{{ reservation.client.nom }}</strong><br>
+                            {% if reservation.client.lieuHabitation %}{{ reservation.client.lieuHabitation }}<br>{% endif %}
+                            {% if reservation.client.telephonePrincipal %}
+                                {{ reservation.client.telephonePrincipal.numero }}<br>
+                            {% endif %}
+                            {% if reservation.client.email %}{{ reservation.client.email }}{% endif %}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {# --- 2. Le véhicule ----------------------------------------- #}
+            <section class="mb-7 break-inside-avoid">
+                <h2 class="mb-3 font-headline text-sm font-bold uppercase tracking-wider">2. Le véhicule</h2>
+                <table class="w-full border-collapse text-left">
+                    <tbody>
+                        <tr class="border-t border-neutral-300">
+                            <th class="w-1/6 py-2 pr-3 align-top font-normal text-neutral-500">Immatriculation</th>
+                            <td class="w-1/3 py-2 pr-6"><strong>{{ reservation.vehicule.immatriculation }}</strong></td>
+                            <th class="w-1/6 py-2 pr-3 align-top font-normal text-neutral-500">Catégorie</th>
+                            <td class="py-2">{{ reservation.vehicule.categorie.libelle }}</td>
+                        </tr>
+                        <tr class="border-t border-neutral-300">
+                            <th class="py-2 pr-3 align-top font-normal text-neutral-500">Marque et modèle</th>
+                            <td class="py-2 pr-6">{{ reservation.vehicule.designation }}</td>
+                            <th class="py-2 pr-3 align-top font-normal text-neutral-500">Nombre de places</th>
+                            <td class="py-2">{{ reservation.vehicule.nombrePlaces }} (conducteur compris)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            {# --- 3. Durée ------------------------------------------------ #}
+            <section class="mb-7 break-inside-avoid">
+                <h2 class="mb-3 font-headline text-sm font-bold uppercase tracking-wider">3. Durée de la location</h2>
+                <table class="w-full border-collapse text-left">
+                    <tbody>
+                        <tr class="border-t border-neutral-300">
+                            <th class="w-1/6 py-2 pr-3 align-top font-normal text-neutral-500">Mise à disposition</th>
+                            <td class="w-1/3 py-2 pr-6">{{ reservation.dateDebut|date('d/m/Y à H:i') }}</td>
+                            <th class="w-1/6 py-2 pr-3 align-top font-normal text-neutral-500">Restitution</th>
+                            <td class="py-2">{{ reservation.dateFin|date('d/m/Y à H:i') }}</td>
+                        </tr>
+                        <tr class="border-t border-neutral-300">
+                            <th class="py-2 pr-3 align-top font-normal text-neutral-500">Durée facturée</th>
+                            <td class="py-2 pr-6">{{ reservation.nombreDeJours }} jour(s)</td>
+                            <th class="py-2 pr-3 align-top font-normal text-neutral-500">Conduite</th>
+                            <td class="py-2">
+                                {% if reservation.avecChauffeur %}
+                                    Avec chauffeur de l'agence
+                                    {% if reservation.chauffeur %} — {{ reservation.chauffeur.nomComplet }}{% endif %}
+                                {% else %}
+                                    Sans chauffeur — véhicule confié au locataire
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="mt-3 text-xs italic text-neutral-600">
+                    Le véhicule est réputé restitué à l'heure indiquée : la location prend fin à cet
+                    instant, l'heure de restitution n'étant pas facturée.
+                </p>
+            </section>
+
+            {# --- 4. Prix et caution ------------------------------------- #}
+            <section class="mb-7 break-inside-avoid">
+                <h2 class="mb-3 font-headline text-sm font-bold uppercase tracking-wider">4. Prix et caution</h2>
+                <table class="w-full border-collapse text-left">
+                    <tbody>
+                        <tr class="border-t border-neutral-300">
+                            <th class="w-1/6 py-2 pr-3 align-top font-normal text-neutral-500">Formule appliquée</th>
+                            <td class="py-2" colspan="3">{{ reservation.tarif.libelle ?: 'formule non renseignée' }}</td>
+                        </tr>
+                        <tr class="border-t border-neutral-300">
+                            <th class="py-2 pr-3 align-top font-normal text-neutral-500">Montant de la location</th>
+                            <td class="w-1/3 py-2 pr-6">
+                                <strong>{{ reservation.montant|number_format(0, ',', ' ') }} FCFA</strong>
+                            </td>
+                            <th class="w-1/6 py-2 pr-3 align-top font-normal text-neutral-500">Caution</th>
+                            <td class="py-2">
+                                {% if reservation.aUneCaution %}
+                                    <strong>{{ reservation.caution.montant|number_format(0, ',', ' ') }} FCFA</strong>
+                                    — {{ reservation.caution.statut.libelle|lower }}
+                                {% else %}
+                                    aucune caution demandée
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                {% if reservation.aUneCaution %}
+                    <p class="mt-3 text-xs italic text-neutral-600">
+                        La caution est une somme consignée, <strong>distincte du prix de la location</strong> :
+                        elle n'en fait pas partie et est restituée au locataire à la restitution du
+                        véhicule, déduction faite des sommes retenues et justifiées.
+                    </p>
+
+                    {% if reservation.caution.estReglee %}
+                        <table class="mt-3 w-full border-collapse text-left">
+                            <tbody>
+                                <tr class="border-t border-neutral-300">
+                                    <th class="w-1/6 py-2 pr-3 align-top font-normal text-neutral-500">Réglée le</th>
+                                    <td class="w-1/3 py-2 pr-6">{{ reservation.caution.dateReglement|date('d/m/Y') }}</td>
+                                    <th class="w-1/6 py-2 pr-3 align-top font-normal text-neutral-500">Retenu</th>
+                                    <td class="py-2">
+                                        {{ (reservation.caution.montantRetenu ?? 0)|number_format(0, ',', ' ') }} FCFA
+                                    </td>
+                                </tr>
+                                <tr class="border-t border-neutral-300">
+                                    <th class="py-2 pr-3 align-top font-normal text-neutral-500">Rendu au locataire</th>
+                                    <td class="py-2 pr-6">
+                                        {{ reservation.caution.montantRestitue|number_format(0, ',', ' ') }} FCFA
+                                    </td>
+                                    <th class="py-2 pr-3 align-top font-normal text-neutral-500">Motif</th>
+                                    <td class="py-2">{{ reservation.caution.motif ?: '—' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    {% endif %}
+                {% endif %}
+            </section>
+
+            {# --- 5. Signatures ------------------------------------------ #}
+            <section class="mb-7 break-inside-avoid">
+                <h2 class="mb-3 font-headline text-sm font-bold uppercase tracking-wider">5. Signatures</h2>
+                <p class="mb-6 text-xs italic text-neutral-600">
+                    Le locataire reconnaît avoir pris connaissance des conditions ci-dessus et avoir
+                    reçu le véhicule dans l'état décrit à la remise des clés.
+                </p>
+                <div class="grid gap-8 sm:grid-cols-2">
+                    <div class="border-t border-neutral-400 pt-2">
+                        <p class="font-semibold">Pour Metho Services</p>
+                        <p class="text-xs text-neutral-500">Nom, date et signature</p>
+                        <div class="h-20"></div>
+                    </div>
+                    <div class="border-t border-neutral-400 pt-2">
+                        <p class="font-semibold">Le locataire — {{ reservation.client.nom }}</p>
+                        <p class="text-xs text-neutral-500">Lu et approuvé, date et signature</p>
+                        <div class="h-20"></div>
+                    </div>
+                </div>
+            </section>
+
+            <footer class="border-t border-neutral-300 pt-3 text-center text-[11px] text-neutral-500">
+                Contrat {{ reservation.numeroContrat }} — réservation n°{{ reservation.id }}
+                ({{ reservation.statut.libelle|lower }}) — véhicule {{ reservation.vehicule.immatriculation }}.
+            </footer>
+        </article>
+    </div>
+{% endblock %}

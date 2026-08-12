@@ -13,27 +13,32 @@
         {% endblock %}
     </head>
     <body>
-        <header class="site-header">
-            <a class="brand" href="{{ path('app_home') }}">Metho Services</a>
-            <nav class="site-nav">
-                <a href="{{ path('app_marche_index') }}">Marché</a>
-                <a href="{{ path('app_prestation_index') }}">Prestations</a>
-                <a href="{{ path('app_location_index') }}">Location de véhicules</a>
-            </nav>
-        </header>
+        {#
+            Le bloc « page » enveloppe tout le corps : le back office le
+            remplace entièrement par sa propre coquille — menu latéral et barre
+            de titre —, là où le site public s'en tient à l'en-tête et au pied
+            ci-dessous.
+        #}
+        {% block page %}
+            {#
+                Coquille par défaut, volontairement nue : les trois gabarits qui
+                héritent d'ici — site public, back office, contrat imprimable —
+                remplacent tous ce bloc par le leur.
 
-        <main class="site-main">
-            {% for label, messages in app.flashes %}
-                {% for message in messages %}
-                    <div class="flash flash-{{ label }}">{{ message }}</div>
+                Elle n'est donc pas ce que voit l'utilisateur, mais ce que verra
+                le prochain gabarit qui oubliera de la remplacer. Autant que ce
+                soit lisible et aux couleurs du thème.
+            #}
+            <main class="mx-auto max-w-4xl px-4 py-10">
+                {% for label, messages in app.flashes %}
+                    {% for message in messages %}
+                        <div class="mb-4 rounded-lg border border-outline-variant bg-surface-container-low
+                                    px-4 py-3 text-sm text-on-surface">{{ message }}</div>
+                    {% endfor %}
                 {% endfor %}
-            {% endfor %}
 
-            {% block body %}{% endblock %}
-        </main>
-
-        <footer class="site-footer">
-            <p>&copy; {{ 'now'|date('Y') }} Metho Services — Marché · Prestations · Location de véhicules</p>
-        </footer>
+                {% block body %}{% endblock %}
+            </main>
+        {% endblock %}
     </body>
 </html>

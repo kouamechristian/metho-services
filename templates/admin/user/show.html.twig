@@ -1,0 +1,72 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}{{ compte.nomComplet }}{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('USER_EDIT', compte) %}
+        {{ ui.lien(path('app_admin_user_edit', {id: compte.id}), 'Modifier', 'edit', 'secondaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_user_index'), 'Retour aux utilisateurs') }}
+
+    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-4">
+            <span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-fixed text-lg font-bold text-on-primary-fixed">
+                {{ compte.prenom|slice(0, 1)|upper }}{{ compte.nom|slice(0, 1)|upper }}
+            </span>
+            <div>
+                <h2 class="font-headline text-2xl font-bold">{{ compte.nomComplet }}</h2>
+                <p class="text-sm text-on-surface-variant">{{ compte.email }}</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {{ ui.badge(compte.actif ? 'Compte actif' : 'Compte désactivé', compte.actif ? 'succes' : 'erreur') }}
+            {% if is_granted('USER_TOGGLE_ACTIVE', compte) %}
+                <form method="post" action="{{ path('app_admin_user_toggle', {id: compte.id}) }}"
+                      onsubmit="return confirm('Confirmer le changement d\'état de ce compte ?');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('basculer' ~ compte.id) }}">
+                    {{ ui.bouton(
+                        compte.actif ? 'Désactiver' : 'Réactiver',
+                        'power_settings_new',
+                        compte.actif ? 'danger' : 'secondaire'
+                    ) }}
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold">Identité</h3>
+            {{ ui.fiche([
+                {libelle: 'Nom complet', valeur: compte.nomComplet},
+                {libelle: 'Courriel', valeur: compte.email},
+                {libelle: 'Téléphone', valeur: compte.telephone
+                    ? compte.telephone|e
+                    : '<span class="text-outline">non renseigné</span>', html: true},
+                {libelle: 'Rôles', valeur: compte.libellesRoles|join(', ')},
+                {libelle: 'Fiche agent', valeur: agent
+                    ? agent.type.libelle ~ ' — ' ~ agent.disponibilite.libelle
+                    : '<span class="text-outline">aucune</span>'}
+            ]) }}
+        </section>
+
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 lg:col-span-2">
+            <h3 class="font-headline text-base font-bold">Habilitations</h3>
+            <p class="mb-3 mt-1 text-sm text-on-surface-variant">
+                Ce que ce compte peut faire, tel que la matrice le prévoit. C'est l'écran à consulter
+                quand on se demande pourquoi quelqu'un n'accède pas à un module.
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+                {% for permission in permissions %}
+                    <code class="rounded bg-surface-container-high px-2 py-0.5 text-xs text-on-surface-variant">{{ permission }}</code>
+                {% else %}
+                    <p class="text-sm text-outline">Aucune habilitation particulière.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+{% endblock %}

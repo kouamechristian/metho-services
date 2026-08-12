@@ -17,9 +17,30 @@
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
 
+    <!--
+        Deux suites, parce qu'elles ne coûtent pas la même chose.
+
+        « unit » n'allume rien : ni noyau, ni base. Elle tourne en quelques
+        secondes et c'est celle qu'on relance à chaque sauvegarde.
+
+        « fonctionnels » démarre le noyau Symfony et travaille sur une base
+        SQLite reconstruite (voir App\Tests\Support\BaseDeTest). Plus lente,
+        mais c'est la seule qui prouve que les endpoints, la sécurité et les
+        workflows fonctionnent réellement bout en bout.
+
+        Pour n'en lancer qu'une, passer son nom à l'option "testsuite" de
+        PHPUnit ; sans option, les deux s'exécutent.
+    -->
     <testsuites>
-        <testsuite name="Project Test Suite">
+        <testsuite name="unit">
             <directory>tests</directory>
+            <exclude>tests/Fonctionnel</exclude>
+            <!-- Outillage partagé, pas des cas de test. -->
+            <exclude>tests/Support</exclude>
+        </testsuite>
+
+        <testsuite name="fonctionnels">
+            <directory>tests/Fonctionnel</directory>
         </testsuite>
     </testsuites>
 
@@ -31,6 +52,11 @@
         <include>
             <directory>src</directory>
         </include>
+
+        <!-- Les fixtures sont du jeu de données, pas du code à couvrir. -->
+        <exclude>
+            <directory>src/DataFixtures</directory>
+        </exclude>
 
         <deprecationTrigger>
             <method>Doctrine\Deprecations\Deprecation::trigger</method>

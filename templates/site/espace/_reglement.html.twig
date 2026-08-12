@@ -1,0 +1,70 @@
+{#
+    Ce qu'il reste à régler sur un dossier, et les pièces qui vont avec.
+
+    Partagé par les fiches de prestation et de réservation : c'est la même
+    question — combien, déjà payé, reste à payer — et la même réponse, tirée
+    de App\Service\SuiviReglements. Deux blocs séparés finiraient par
+    diverger sur l'arrondi ou sur le libellé d'un solde nul.
+
+    La commande Marché ne l'emploie pas, et c'est normal : son argent ne se
+    compte pas de la même façon (budget confié contre frais de service, voir
+    docs/finance-marche.md), et elle a son propre encart.
+#}
+{% macro solde(reglement, pole) %}
+    <dl class="space-y-3 text-sm">
+        <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-on-surface-variant">Montant dû</dt>
+            <dd class="font-bold">{{ reglement.totalDu|number_format(0, ',', ' ') }} F</dd>
+        </div>
+        <div class="flex items-baseline justify-between gap-3">
+            <dt class="text-on-surface-variant">Déjà réglé</dt>
+            <dd class="font-bold text-{{ pole }}">{{ reglement.totalPaye|number_format(0, ',', ' ') }} F</dd>
+        </div>
+
+        {% if reglement.totalEnAttente %}
+            <div class="flex items-baseline justify-between gap-3">
+                <dt class="text-on-surface-variant">En attente de confirmation</dt>
+                <dd>{{ reglement.totalEnAttente|number_format(0, ',', ' ') }} F</dd>
+            </div>
+        {% endif %}
+
+        <div class="flex items-baseline justify-between gap-3 rounded-lg p-3
+                    {{ reglement.estSolde
+                        ? 'bg-secondary-container text-on-secondary-container'
+                        : 'bg-error-container text-on-error-container' }}">
+            <dt class="font-bold">{{ reglement.estSolde ? 'Soldé' : 'Reste à régler' }}</dt>
+            <dd class="font-headline text-lg font-bold">
+                {{ reglement.soldeRestant|number_format(0, ',', ' ') }} F
+            </dd>
+        </div>
+    </dl>
+{% endmacro %}
+
+{# Devis et factures du dossier, en PDF. #}
+{% macro documents(pieces, pole) %}
+    {% if pieces is empty %}
+        <p class="text-sm text-on-surface-variant">
+            Aucune pièce n'a encore été émise sur ce dossier.
+        </p>
+    {% else %}
+        <ul class="divide-y divide-outline-variant text-sm">
+            {% for piece in pieces %}
+                <li class="flex items-center justify-between gap-3 py-3">
+                    <span class="min-w-0">
+                        <span class="block truncate font-semibold text-on-surface">
+                            {{ piece.type.libelle }} n° {{ piece.numero }}
+                        </span>
+                        <span class="block text-xs text-on-surface-variant">
+                            {{ piece.dateEmission|date('d/m/Y') }} ·
+                            {{ piece.totalTtc|number_format(0, ',', ' ') }} F
+                        </span>
+                    </span>
+                    <a href="{{ path('app_espace_client_document', {id: piece.id}) }}"
+                       class="inline-flex shrink-0 items-center gap-1 font-semibold text-{{ pole }} hover:underline">
+                        <span class="material-symbols-outlined text-[18px]">download</span> PDF
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endmacro %}

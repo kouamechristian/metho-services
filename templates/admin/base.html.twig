@@ -1,0 +1,183 @@
+{#
+    Coquille du back office — thème « Horizon Ivoirien ».
+
+    Trois zones : un menu latéral par module, une barre de titre, et le
+    contenu. Sur tablette et téléphone, le menu devient un tiroir ouvert par le
+    bouton de la barre — sans JavaScript : une case à cocher masquée porte
+    l'état, ce qui évite d'embarquer une dépendance pour un tiroir.
+
+    Le menu est intégralement filtré par les habilitations : une entrée
+    invisible est aussi une route interdite (voir docs/permissions.md). Rien
+    n'y est affiché « en grisé » — montrer ce à quoi on n'a pas droit ne rend
+    service à personne.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{% block admin_title %}Back office{% endblock %} — Metho Services{% endblock %}
+
+{% block stylesheets %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
+{% endblock %}
+
+{% macro entree(chemin, libelle, icone, actif, pole) %}
+    <a href="{{ chemin }}"
+       class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors
+              {{ actif
+                 ? 'bg-primary-container text-on-primary-container font-semibold'
+                 : 'text-on-surface-variant hover:bg-surface-container-high' }}">
+        <span class="material-symbols-outlined text-[20px] {{ actif ? '' : 'text-outline group-hover:text-on-surface-variant' }}">{{ icone }}</span>
+        <span class="truncate">{{ libelle }}</span>
+        {% if pole is defined and pole %}
+            <span class="ml-auto h-2 w-2 rounded-full bg-{{ pole }}" aria-hidden="true"></span>
+        {% endif %}
+    </a>
+{% endmacro %}
+
+{% block header %}{% endblock %}
+
+{% block body %}{% endblock %}
+
+{% block page %}
+    {% import _self as menu %}
+    {% set route = app.request.attributes.get('_route') %}
+
+    <div class="min-h-screen bg-surface">
+        {# Case d'état du tiroir : sans JavaScript, et accessible au clavier. #}
+        <input type="checkbox" id="tiroir-menu" class="peer sr-only">
+
+        {# --- Menu latéral ---------------------------------------------- #}
+        <aside class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col
+                      border-r border-outline-variant bg-surface-container-low
+                      transition-transform duration-200 peer-checked:translate-x-0 lg:translate-x-0">
+            <div class="flex items-center gap-3 px-5 py-5">
+                <span class="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-on-primary">
+                    <span class="material-symbols-outlined">hub</span>
+                </span>
+                <div class="min-w-0">
+                    <p class="truncate font-headline text-base font-bold leading-tight text-primary">Metho Services</p>
+                    <p class="truncate text-xs text-on-surface-variant">Back office</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 space-y-1 overflow-y-auto px-3 pb-4" aria-label="Navigation principale">
+                {{ menu.entree(path('app_admin_dashboard'), 'Tableau de bord', 'dashboard', route == 'app_admin_dashboard') }}
+
+                {% if is_granted('TABLEAU_BORD_VIEW') %}
+                    {{ menu.entree(path('app_admin_pilotage'), 'Pilotage', 'monitoring', route == 'app_admin_pilotage') }}
+                {% endif %}
+
+                {% if is_granted('CLIENT_VIEW') %}
+                    <p class="px-3 pb-1 pt-4 text-label-sm uppercase tracking-wider text-outline">Relation client</p>
+                    {{ menu.entree(path('app_admin_client_index'), 'Clients', 'contacts', route starts with 'app_admin_client') }}
+                {% endif %}
+
+                <p class="px-3 pb-1 pt-4 text-label-sm uppercase tracking-wider text-outline">Pôles</p>
+
+                {% if is_granted('MARCHE_VIEW') %}
+                    {{ menu.entree(path('app_admin_marche_index'), 'Marché', 'shopping_basket', route starts with 'app_admin_marche', 'pole-marche') }}
+                {% endif %}
+                {% if is_granted('PRESTATION_VIEW') %}
+                    {{ menu.entree(path('app_admin_prestation_index'), 'Prestations', 'movie_edit', route starts with 'app_admin_prestation', 'pole-prestation') }}
+                {% endif %}
+                {% if is_granted('VEHICULE_VIEW') %}
+                    {{ menu.entree(path('app_admin_vehicule_index'), 'Parc de véhicules', 'directions_car', route starts with 'app_admin_vehicule', 'pole-location') }}
+                {% endif %}
+                {% if is_granted('RESERVATION_VIEW') %}
+                    {{ menu.entree(path('app_admin_reservation_index'), 'Réservations', 'event_available', route starts with 'app_admin_reservation' and route != 'app_admin_reservation_calendrier', 'pole-location') }}
+                    {{ menu.entree(path('app_admin_reservation_calendrier'), 'Calendrier du parc', 'calendar_month', route == 'app_admin_reservation_calendrier', 'pole-location') }}
+                {% endif %}
+
+                {% if is_granted('FACTURE_VIEW') or is_granted('TARIF_VIEW') %}
+                    <p class="px-3 pb-1 pt-4 text-label-sm uppercase tracking-wider text-outline">Finances</p>
+                {% endif %}
+                {% if is_granted('FACTURE_VIEW') %}
+                    {{ menu.entree(path('app_admin_document_index'), 'Devis &amp; factures', 'receipt_long', route starts with 'app_admin_document') }}
+                    {{ menu.entree(path('app_admin_paiement_index'), 'Paiements', 'payments', route starts with 'app_admin_paiement') }}
+                {% endif %}
+                {% if is_granted('TARIF_VIEW') %}
+                    {{ menu.entree(path('app_admin_formule_index'), 'Grille tarifaire', 'sell', route starts with 'app_admin_formule' or route starts with 'app_admin_palier') }}
+                {% endif %}
+
+                {% if is_granted('USER_LIST') or is_granted('AUDIT_LOG_VIEW') %}
+                    <p class="px-3 pb-1 pt-4 text-label-sm uppercase tracking-wider text-outline">Administration</p>
+                {% endif %}
+                {% if is_granted('USER_LIST') %}
+                    {{ menu.entree(path('app_admin_user_index'), 'Utilisateurs', 'group', route starts with 'app_admin_user') }}
+                {% endif %}
+                {% if is_granted('AUDIT_LOG_VIEW') %}
+                    {{ menu.entree(path('app_admin_audit_index'), 'Journal d\'audit', 'history', route starts with 'app_admin_audit') }}
+                {% endif %}
+            </nav>
+
+            <div class="border-t border-outline-variant p-3">
+                {% if app.user %}
+                    <div class="mb-2 flex items-center gap-3 rounded-lg px-3 py-2">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-on-primary-fixed text-sm font-bold">
+                            {{ app.user.prenom|slice(0, 1)|upper }}{{ app.user.nom|slice(0, 1)|upper }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-semibold">{{ app.user.nomComplet }}</p>
+                            <p class="truncate text-xs text-on-surface-variant">{{ app.user.libellesRoles|join(', ') }}</p>
+                        </div>
+                    </div>
+                {% endif %}
+                <a href="{{ path('app_home') }}"
+                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-container-high">
+                    <span class="material-symbols-outlined text-[20px] text-outline">public</span> Voir le site
+                </a>
+                <a href="{{ path('app_deconnexion') }}"
+                   class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-on-surface-variant hover:bg-surface-container-high">
+                    <span class="material-symbols-outlined text-[20px] text-outline">logout</span> Déconnexion
+                </a>
+            </div>
+        </aside>
+
+        {# Voile de fermeture du tiroir, sur petit écran seulement. #}
+        <label for="tiroir-menu"
+               class="fixed inset-0 z-30 hidden bg-inverse-surface/40 peer-checked:block lg:peer-checked:hidden"
+               aria-hidden="true"></label>
+
+        {# --- Contenu ---------------------------------------------------- #}
+        <div class="lg:pl-64">
+            <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-outline-variant
+                           bg-surface/90 px-4 py-3 backdrop-blur lg:px-8">
+                <label for="tiroir-menu"
+                       class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg
+                              text-on-surface-variant hover:bg-surface-container-high lg:hidden"
+                       aria-label="Ouvrir le menu">
+                    <span class="material-symbols-outlined">menu</span>
+                </label>
+                <h1 class="min-w-0 flex-1 truncate font-headline text-lg font-bold sm:text-xl">
+                    {{ block('admin_title') }}
+                </h1>
+                {% block barre_actions %}{% endblock %}
+            </header>
+
+            <main class="px-4 py-6 lg:px-8 lg:py-8">
+                {% for label, messages in app.flashes %}
+                    {% for message in messages %}
+                        {% set couleurs = {
+                            'success': 'border-primary/30 bg-primary-fixed/30 text-on-primary-fixed',
+                            'error': 'border-error/30 bg-error-container text-on-error-container',
+                            'info': 'border-secondary/30 bg-secondary-fixed/40 text-on-secondary-fixed'
+                        } %}
+                        {% set icones = {'success': 'check_circle', 'error': 'error', 'info': 'info'} %}
+                        <div class="mb-4 flex items-start gap-3 rounded-md border px-4 py-3 text-sm
+                                    {{ couleurs[label]|default('border-outline-variant bg-surface-container-low') }}"
+                             role="status">
+                            <span class="material-symbols-outlined text-[20px]">{{ icones[label]|default('notifications') }}</span>
+                            <span>{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+
+                {% block contenu %}{{ block('body') }}{% endblock %}
+            </main>
+        </div>
+    </div>
+{% endblock %}

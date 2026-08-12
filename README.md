@@ -83,7 +83,7 @@ metho-services/
 │   ├── marche/
 │   ├── prestation/
 │   └── location/
-├── tests/                # Tests PHPUnit
+├── tests/                # Tests unitaires, et tests/Fonctionnel/ bout en bout
 ├── translations/
 └── var/                  # Cache et logs (non versionné)
 ```
@@ -151,8 +151,19 @@ php bin/console make:form              # Créer un formulaire
 php bin/console make:user              # Créer l'entité utilisateur (authentification)
 php bin/console make:migration         # Générer une migration
 php bin/console doctrine:migrations:migrate
-php bin/phpunit                        # Lancer les tests
 ```
+
+### Tests
+
+```bash
+php vendor/bin/phpunit                       # Toute la suite
+php vendor/bin/phpunit --testsuite unit      # Logique isolée, ~1 s
+php vendor/bin/phpunit --testsuite fonctionnels  # Pile HTTP complète, ~20 s
+```
+
+La suite tourne sur une base SQLite recréée à chaque exécution : aucun serveur
+de bases de données à préparer. Le jeu de données de test vit dans
+`src/DataFixtures/`. Voir **[docs/tests.md](docs/tests.md)**.
 
 ---
 
@@ -174,7 +185,7 @@ php bin/console make:auth          # formulaire de connexion
 |---|---|
 | `.env` | valeurs par défaut, **versionné** — aucun secret |
 | `.env.local` | surcharges locales, **non versionné** |
-| `.env.test` | valeurs utilisées par les tests |
+| `.env.test` | valeurs utilisées par les tests — base SQLite autonome |
 
 En production : `APP_ENV=prod`, puis `composer install --no-dev --optimize-autoloader`
 et `php bin/console cache:clear`.

@@ -3,3 +3,28 @@ controllers:
         path: ../src/Controller/
         namespace: App\Controller
     type: attribute
+
+# Anciennes adresses de connexion et de déconnexion.
+#
+# Elles vivaient sous `/admin` du temps où seul le personnel se connectait
+# (voir App\Controller\SecurityController). Elles redirigent désormais, plutôt
+# que de rendre un 404 : une adresse de connexion se note, se met en signet et
+# se transmet, et c'est exactement celle qu'il ne faut pas casser.
+#
+# `permanent: false` — une redirection 302, non 301. Le jour où ces routes
+# seront retirées, un 301 mis en cache par les navigateurs continuerait de
+# rediriger vers une page qui n'existe plus, sans moyen de le corriger à
+# distance.
+ancienne_connexion:
+    path: /admin/connexion
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController::redirectAction
+    defaults:
+        route: app_connexion
+        permanent: false
+
+ancienne_deconnexion:
+    path: /admin/deconnexion
+    controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController::redirectAction
+    defaults:
+        route: app_deconnexion
+        permanent: false

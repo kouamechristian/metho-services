@@ -37,7 +37,16 @@ yarn-error.log
 /assets/vendor/
 ###< symfony/asset-mapper ###
 
+# Build Flutter web déposé par mobile/deployer_web.ps1 (~73 Mo). Régénérable,
+# donc hors dépôt : le versionner ferait grossir l'historique à chaque build
+# sans rien apporter qu'un `flutter build web` ne reproduise.
+/public/mobile/
+
 ###> phpunit/phpunit ###
 /phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
+
+###> lexik/jwt-authentication-bundle ###
+/config/jwt/*.pem
+###< lexik/jwt-authentication-bundle ###

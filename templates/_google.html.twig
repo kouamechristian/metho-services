@@ -1,0 +1,57 @@
+{#
+    Bouton « Continuer avec Google », partagé par la page de connexion et
+    celle d'inscription.
+
+    Il ne s'affiche que si l'installation dispose d'identifiants Google
+    (variable globale `google`, voir config/packages/twig.yaml) : proposer une
+    porte qui rendrait un 404 vaudrait moins que ne rien proposer.
+
+    ─────────────────────────────────────────────────────────────────────────
+     L'APPARENCE SUIT LES RÈGLES DE GOOGLE
+
+     Google impose la forme du bouton : son logo aux quatre couleurs, non
+     déformé, sur fond blanc ou sombre, avec un libellé de sa liste
+     (« Continuer avec Google » en est un). Le logo est ici en SVG inline —
+     aucune requête réseau, et il s'affiche même hors ligne.
+
+     Le contraste et la taille de cible respectent le reste du site : c'est un
+     bouton pleine largeur, comme celui de connexion qu'il accompagne.
+    ─────────────────────────────────────────────────────────────────────────
+
+    Usage : {% import '_google.html.twig' as google %} puis
+            {{ google.bouton(google_configure, 'Continuer avec Google') }}
+#}
+{% macro bouton(configure, libelle) %}
+    {% if configure %}
+        <a href="{{ path('app_google_demarrer') }}"
+           class="flex w-full items-center justify-center gap-3 rounded-lg border border-outline-variant
+                  bg-surface-container-lowest px-4 py-2.5 text-sm font-semibold text-on-surface
+                  transition hover:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary">
+            {{ _self.logo() }}
+            {{ libelle|default('Continuer avec Google') }}
+        </a>
+    {% endif %}
+{% endmacro %}
+
+{# Séparateur « ou », à placer entre le bouton et le formulaire classique. #}
+{% macro separateur(configure, libelle) %}
+    {% if configure %}
+        <div class="my-5 flex items-center gap-3" aria-hidden="true">
+            <span class="h-px flex-1 bg-outline-variant"></span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                {{ libelle|default('ou') }}
+            </span>
+            <span class="h-px flex-1 bg-outline-variant"></span>
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{# Logo officiel, aux proportions imposées. Décoratif : le libellé porte le sens. #}
+{% macro logo() %}
+    <svg class="h-5 w-5 shrink-0" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    </svg>
+{% endmacro %}

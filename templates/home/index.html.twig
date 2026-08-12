@@ -1,40 +1,213 @@
-{% extends 'base.html.twig' %}
+{#
+    Page d'accueil — reprise de la maquette `site_vitrine_metho_services.html`.
 
-{% block title %}Metho Services — Marché, Prestations, Location de véhicules{% endblock %}
+    Le contenu est celui de la maquette, sans retouche d'apparence : mêmes
+    sections, mêmes classes, mêmes textes. Seules les destinations des boutons
+    sont câblées sur les routes réelles.
 
-{% block body %}
-    <h1 class="page-title">Metho Services</h1>
-    <p class="page-lead">Plateforme de gestion des trois pôles d'activité de l'entreprise.</p>
+    Le conteneur porte la classe `.vitrine`, qui rétablit l'échelle d'arrondis
+    de la maquette sur cette page seulement (voir assets/styles/app.css).
+#}
+{% extends 'site/base.html.twig' %}
 
-    <div class="card-grid">
-        <section class="card">
-            <h2>Marché</h2>
-            <ul>
-                <li>Veille et suivi des appels d'offres</li>
-                <li>Constitution et dépôt des dossiers</li>
-                <li>Suivi d'exécution des marchés</li>
-            </ul>
-            <a href="{{ path('app_marche_index') }}">Accéder au pôle Marché →</a>
-        </section>
+{% block title %}Metho Services | Services Premium en Côte d'Ivoire{% endblock %}
 
-        <section class="card">
-            <h2>Prestations</h2>
-            <ul>
-                <li>Catalogue des prestations</li>
-                <li>Devis et bons de commande</li>
-                <li>Interventions et facturation</li>
-            </ul>
-            <a href="{{ path('app_prestation_index') }}">Accéder au pôle Prestations →</a>
-        </section>
+{% block contenu %}
+<div class="vitrine">
 
-        <section class="card">
-            <h2>Location de véhicules</h2>
-            <ul>
-                <li>Gestion de la flotte</li>
-                <li>Réservations et contrats</li>
-                <li>Entretien et disponibilité</li>
-            </ul>
-            <a href="{{ path('app_location_index') }}">Accéder au pôle Location →</a>
-        </section>
+    {# --- Hero Section --------------------------------------------------- #}
+    <header class="relative overflow-hidden pt-20 pb-32 px-margin-mobile lg:px-margin-desktop bg-surface-container-lowest">
+        <div class="relative z-10 max-w-4xl mx-auto text-center">
+            <span class="inline-block bg-primary-fixed text-on-primary-fixed-variant px-4 py-1 rounded-full text-label-sm mb-6">SERVICES MULTI-PÔLES ABIDJAN</span>
+            <h1 class="font-display-lg text-display-lg-mobile md:text-display-lg mb-8 leading-tight text-on-surface">Simplifiez votre quotidien avec <span class="text-primary">Metho Services</span></h1>
+            <p class="font-body-lg text-body-lg text-on-surface-variant mb-12 max-w-2xl mx-auto">
+                Vos courses, prestations audiovisuelles et locations de véhicules en un clic. Une expertise locale aux standards internationaux.
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a class="bg-primary text-on-primary px-8 py-4 rounded-xl font-bold hover-lift shadow-lg flex items-center justify-center gap-2"
+                   href="#poles">
+                    <span class="material-symbols-outlined">explore</span>
+                    Découvrir nos services
+                </a>
+                <a class="border-2 border-primary text-primary px-8 py-4 rounded-xl font-bold hover-lift hover:bg-primary/5 flex items-center justify-center gap-2"
+                   href="{{ path('app_site_demande_commande') }}">
+                    <span class="material-symbols-outlined">contact_support</span>
+                    Nous contacter
+                </a>
+            </div>
+        </div>
+    </header>
+
+    {# --- Poles Section (Bento Grid) -------------------------------------- #}
+    <section class="py-32 px-margin-mobile lg:px-margin-desktop bg-surface-container-low" id="poles">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex justify-between items-end mb-16">
+                <div>
+                    <h2 class="font-display-lg text-display-lg-mobile md:text-headline-md mb-2 text-on-surface">Nos Pôles d'Excellence</h2>
+                    <p class="text-on-surface-variant">Trois univers dédiés à votre réussite et votre confort.</p>
+                </div>
+                <div class="hidden md:flex gap-2">
+                    <div class="w-12 h-1 gap-1 flex">
+                        <div class="flex-1 bg-primary rounded-full"></div>
+                        <div class="flex-1 bg-secondary rounded-full"></div>
+                        <div class="flex-1 bg-outline rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="bento-grid">
+
+                {# --- Pôle Marché --- #}
+                <div class="col-span-12 md:col-span-8 group relative overflow-hidden rounded-3xl bg-surface border-t-4 border-primary shadow-pole-green hover-lift transition-all">
+                    <div class="flex flex-col md:flex-row h-full">
+                        <div class="flex-1 p-stack-lg flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-2 text-primary mb-4">
+                                    <span class="material-symbols-outlined" data-weight="fill">storefront</span>
+                                    <span class="font-bold uppercase tracking-wider text-label-sm">Pôle Marché</span>
+                                </div>
+                                <h3 class="font-display-lg text-headline-md mb-4 text-on-surface">On fait vos courses pour vous.</h3>
+                                <p class="text-on-surface-variant mb-6">Produits frais du marché, épicerie fine et articles du quotidien livrés à votre porte avec un soin méticuleux.</p>
+                                <ul class="space-y-3 mb-8">
+                                    <li class="flex items-center gap-2 text-on-surface-variant">
+                                        <span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+                                        Sélection rigoureuse des produits
+                                    </li>
+                                    <li class="flex items-center gap-2 text-on-surface-variant">
+                                        <span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+                                        Livraison express en 2h
+                                    </li>
+                                </ul>
+                            </div>
+                            <a class="bg-primary text-on-primary w-fit px-6 py-3 rounded-lg font-bold"
+                               href="{{ path('app_site_demande_commande') }}">Commander maintenant</a>
+                        </div>
+                        <div class="flex-1 relative min-h-[300px]">
+                            <img alt="Étal de marché ivoirien : fruits tropicaux et herbes fraîches soigneusement disposés."
+                                 class="absolute inset-0 w-full h-full object-cover"
+                                 data-alt="A lush and vibrant photographic capture of a modern, clean West African marketplace stall. High-quality fresh tropical fruits like pineapples, mangoes, and papayas are artistically arranged alongside bundles of bright green herbs. The lighting is warm and natural, suggesting a bright morning in Abidjan. The style is premium, editorial food photography with a shallow depth of field, emphasizing the texture and freshness of the goods."
+                                 loading="lazy"
+                                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuDrNGaDMQbcJZiPwe4MGu-zGNFaDdX2xT4uLjtBEaqKVFyOqnbOY4Om2aVP4m9-DcXRIj2JMyPNfeacaWYAElnOIiALSh9Aqpa2lLjCzD-GtSzD6nnU29LbZiqYo8tlQEJXLbclOSQwU2l00DxECYL4y3yW3JH31WWDiBnh6ixmHm_LyFWrxAYq1u0nDUnbUypvPqex2KKSri39i7ykoBVlLTNgeILDyZkAP_l1QmJZLUDrga8MT2l0">
+                        </div>
+                    </div>
+                </div>
+
+                {# --- Pôle Prestations --- #}
+                <div class="col-span-12 md:col-span-4 group relative overflow-hidden rounded-3xl bg-surface border-t-4 border-secondary shadow-pole-blue hover-lift transition-all">
+                    <div class="p-stack-lg h-full flex flex-col">
+                        <div class="flex items-center gap-2 text-secondary mb-4">
+                            <span class="material-symbols-outlined" data-weight="fill">movie</span>
+                            <span class="font-bold uppercase tracking-wider text-label-sm">Pôle Prestations</span>
+                        </div>
+                        <h3 class="font-display-lg text-headline-md mb-4 text-on-surface">Couverture événementielle &amp; com</h3>
+                        <div class="relative aspect-video rounded-xl overflow-hidden mb-6">
+                            <img alt="Caméra de cinéma sur stabilisateur, en tournage dans un studio professionnel."
+                                 class="w-full h-full object-cover"
+                                 data-alt="A professional media production scene in a modern studio environment. A high-end cinema camera is mounted on a gimbal, capturing a sleek, corporate presentation set with warm emerald and gold ambient lighting. The background features blurry silhouettes of a creative team working. The mood is high-tech, professional, and sophisticated, reflecting elite communication standards in Ivory Coast."
+                                 loading="lazy"
+                                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGIMPJtZy3etFuxdH4-bY0hrEQ4cLSL9tPp0t3IuRQxng7UalOkMauwgZergdkWuHjd2E_J442ZKnbR44Imr3bxEdkbV4CuGpQbDiIcpQonyHAWPGeZD2N_xgP2z8FmXfmPto8u65sd4LaEmSuy1kPannalBQ-sD-FG9NXcMjh3CasuX1NmAGEO_0p_ixKHGGwuEFbWiXwSpqZvLyjkeMGOJ9BcLCMeqqsjBiOVaiX4eK-SDGEd9OT">
+                        </div>
+                        <p class="text-on-surface-variant mb-6">Sublimez vos moments forts avec notre expertise audiovisuelle et nos stratégies de communication sur mesure.</p>
+                        <div class="mt-auto flex gap-2">
+                            <span class="bg-secondary/10 text-secondary px-3 py-1 rounded-full text-label-sm">Photo</span>
+                            <span class="bg-secondary/10 text-secondary px-3 py-1 rounded-full text-label-sm">Vidéo</span>
+                            <span class="bg-secondary/10 text-secondary px-3 py-1 rounded-full text-label-sm">Com Digital</span>
+                        </div>
+                    </div>
+                </div>
+
+                {# --- Pôle Location --- #}
+                <div class="col-span-12 group relative overflow-hidden rounded-3xl bg-surface border-t-4 border-outline shadow-pole-slate hover-lift transition-all">
+                    <div class="flex flex-col lg:flex-row">
+                        <div class="lg:w-2/3 relative min-h-[400px]">
+                            <img alt="Berline de standing garée devant un immeuble contemporain du Plateau, à Abidjan."
+                                 class="absolute inset-0 w-full h-full object-cover"
+                                 data-alt="A luxury silver SUV parked in front of a sleek, contemporary architectural building in the Plateau district of Abidjan during the golden hour. The long shadows and warm light reflect off the polished car body. The composition is elegant and high-end, evoking a sense of reliability, prestige, and executive mobility. The style is clean, corporate automotive photography."
+                                 loading="lazy"
+                                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuCeOX-XnXfTI4f-XSqx6B2hm5p8GibJs8_2AaKsiPki8yioEjukr9eN4Qz-HOtuSHbVcmkIdpD8rEiJXpYQbszyVmnE2Fnjg9-G3i3L481kgwbTyuYVQqUBXnDsJEiXC3umJmfjlZZnhwGGk9SzzfCzQMl1ESI2E_UwwEaCXIRWMt6EysO_kG5MoSoaID2JRNu6wXY0DolpDiBEepl_NOeuH5pqLDx8aG-Nte9ycve1YmZbnBRoyT-G">
+                            <div class="absolute inset-0 bg-gradient-to-r from-surface via-surface/40 to-transparent lg:hidden"></div>
+                        </div>
+                        <div class="lg:w-1/3 p-stack-lg flex flex-col justify-center bg-surface relative z-10">
+                            <div class="flex items-center gap-2 text-outline mb-4">
+                                <span class="material-symbols-outlined" data-weight="fill">directions_car</span>
+                                <span class="font-bold uppercase tracking-wider text-label-sm">Pôle Location</span>
+                            </div>
+                            <h3 class="font-display-lg text-headline-md mb-4 text-on-surface">Voitures avec ou sans chauffeur</h3>
+                            <p class="text-on-surface-variant mb-8">Une flotte de véhicules premium pour vos déplacements d'affaires, mariages ou sorties privées. Flexibilité et sécurité garanties.</p>
+                            <div class="grid grid-cols-2 gap-4 mb-8">
+                                <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant text-center">
+                                    <span class="material-symbols-outlined text-outline block mb-2">airport_shuttle</span>
+                                    <span class="text-label-sm font-bold">Transfert Aéroport</span>
+                                </div>
+                                <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant text-center">
+                                    <span class="material-symbols-outlined text-outline block mb-2">event_seat</span>
+                                    <span class="text-label-sm font-bold">VIP Conciergerie</span>
+                                </div>
+                            </div>
+                            <a class="bg-inverse-surface text-inverse-on-surface w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2"
+                               href="{{ path('app_location_index') }}">
+                                Voir le catalogue
+                                <span class="material-symbols-outlined">arrow_forward</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    {# --- Comment ça marche ----------------------------------------------- #}
+    <section class="py-32 px-margin-mobile lg:px-margin-desktop bg-surface">
+        <div class="max-w-5xl mx-auto text-center">
+            <h2 class="font-display-lg text-display-lg-mobile md:text-display-lg mb-16 text-on-surface">Comment ça marche ?</h2>
+            <div class="grid md:grid-cols-3 gap-12 relative">
+                {# Trait de liaison, sur écran large seulement. #}
+                <div class="hidden md:block absolute top-1/3 left-1/4 right-1/4 h-px border-t border-dashed border-primary/30 z-0"></div>
+                <div class="relative z-10">
+                    <div class="w-16 h-16 bg-primary-container text-on-primary-container rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+                        <span class="material-symbols-outlined text-[32px]">touch_app</span>
+                    </div>
+                    <h4 class="font-bold text-headline-md mb-3">1. Choisissez</h4>
+                    <p class="text-on-surface-variant">Sélectionnez le service ou le produit dont vous avez besoin parmi nos trois pôles.</p>
+                </div>
+                <div class="relative z-10">
+                    <div class="w-16 h-16 bg-primary-container text-on-primary-container rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+                        <span class="material-symbols-outlined text-[32px]">payments</span>
+                    </div>
+                    <h4 class="font-bold text-headline-md mb-3">2. Validez</h4>
+                    <p class="text-on-surface-variant">Confirmez votre commande et payez en toute sécurité via nos partenaires mobiles.</p>
+                </div>
+                <div class="relative z-10">
+                    <div class="w-16 h-16 bg-primary-container text-on-primary-container rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+                        <span class="material-symbols-outlined text-[32px]">task_alt</span>
+                    </div>
+                    <h4 class="font-bold text-headline-md mb-3">3. Profitez</h4>
+                    <p class="text-on-surface-variant">Détendez-vous, nos experts s'occupent de tout pour une satisfaction totale.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# --- Payment Banner --------------------------------------------------- #}
+    <div class="bg-surface-container-highest py-12 px-margin-mobile lg:px-margin-desktop overflow-hidden">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8 opacity-70">
+            <span class="font-bold text-on-surface-variant/60 uppercase tracking-widest text-label-sm">Modes de paiement acceptés</span>
+            <div class="flex flex-wrap justify-center items-center gap-12 grayscale hover:grayscale-0 transition-all duration-500">
+                <div class="flex items-center gap-3 font-bold text-headline-md text-on-surface-variant">
+                    <div class="w-10 h-10 rounded-full bg-[#FF6600] flex items-center justify-center text-white text-[12px]">OM</div>
+                    Orange Money
+                </div>
+                <div class="flex items-center gap-3 font-bold text-headline-md text-on-surface-variant">
+                    <div class="w-10 h-10 rounded-full bg-[#00AEEF] flex items-center justify-center text-white">W</div>
+                    Wave
+                </div>
+                <div class="flex items-center gap-3 font-bold text-headline-md text-on-surface-variant">
+                    <div class="w-10 h-10 rounded-full bg-[#FFCC00] flex items-center justify-center text-black">MTN</div>
+                    MTN MoMo
+                </div>
+            </div>
+        </div>
     </div>
+
+</div>
 {% endblock %}

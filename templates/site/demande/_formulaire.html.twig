@@ -1,0 +1,58 @@
+{#
+    Enveloppe commune aux formulaires publics.
+
+    Le champ « antispam » est rendu ici, une fois : le pot de miel doit
+    exister dans le HTML mais rester invisible, et l'horodatage d'ouverture
+    doit voyager avec la soumission. L'oublier désarmerait la protection sans
+    qu'aucune erreur ne le signale — d'où ce rendu centralisé.
+#}
+{#
+    ─────────────────────────────────────────────────────────────────────────
+     LA BANNIÈRE NE PROMET QUE CE QU'ELLE PEUT TENIR
+
+     Elle annonçait « corrigez les points signalés ci-dessous » quelle que
+     soit la cause. Or un refus des pièges anti-robots ne signale aucun champ :
+     le visiteur cherchait un point à corriger qui n'existait pas, et le seul
+     texte affiché sous la bannière répétait la bannière.
+
+     Deux cas sont donc distingués. Une erreur **globale** — pièges, jeton
+     expiré — se suffit à elle-même : on affiche le message, sans inviter à
+     corriger quoi que ce soit. Une erreur **de champ** garde l'invitation,
+     qui est alors exacte.
+    ─────────────────────────────────────────────────────────────────────────
+#}
+{% macro debut(form, pole) %}
+    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+        {% if not form.vars.valid %}
+            {% set globales = form.vars.errors|length %}
+            <div class="mb-5 flex items-start gap-3 rounded-md border border-error/30 bg-error-container
+                        px-4 py-3 text-sm text-on-error-container" role="alert">
+                <span class="material-symbols-outlined text-[20px]">error</span>
+                <div>
+                    <p class="font-semibold">Votre demande n'a pas pu être envoyée.</p>
+                    {% if not globales %}
+                        <p class="mt-0.5">Corrigez les points signalés ci-dessous, puis renvoyez-la.</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+        {{ form_errors(form) }}
+{% endmacro %}
+
+{% macro fin(form, libelle, pole) %}
+        {# Pièges anti-robots : invisibles, sans effet pour un visiteur. #}
+        <div class="hidden" aria-hidden="true">{{ form_row(form.antispam.complement) }}</div>
+        {{ form_widget(form.antispam.ouvertureLe) }}
+
+        <div class="mt-6 flex flex-col gap-3 border-t border-outline-variant pt-5 sm:flex-row sm:items-center">
+            <button type="submit"
+                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-{{ pole }} px-7 py-3.5
+                           text-sm font-bold text-white transition hover:brightness-110">
+                <span class="material-symbols-outlined text-[20px]">send</span> {{ libelle }}
+            </button>
+            <p class="text-xs text-on-surface-variant">
+                Vos coordonnées ne servent qu'au traitement de votre demande.
+            </p>
+        </div>
+    {{ form_end(form) }}
+{% endmacro %}

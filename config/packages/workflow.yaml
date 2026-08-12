@@ -1,0 +1,147 @@
+framework:
+    workflows:
+        # Cycle de vie d'une commande du pôle Marché.
+        #
+        # Une commande n'occupe qu'un statut à la fois : c'est une machine à
+        # états, et non un workflow à jetons multiples.
+        #
+        # Cette configuration est LA référence des transitions autorisées.
+        # L'énumération StatutCommandeMarche ne les redéclare pas : le code
+        # interroge le workflow (getEnabledTransitions / can) pour savoir ce
+        # qui est possible.
+        commande_marche:
+            type: state_machine
+            # Le statut est une énumération PHP : la conversion place ⇄ enum
+            # est assurée par un marking store dédié.
+            marking_store:
+                service: app.marking_store.commande_marche
+            supports:
+                - App\Entity\CommandeMarche
+            initial_marking: nouvelle
+
+            places:
+                - nouvelle
+                - payee
+                - affectee
+                - en_course
+                - achats_termines
+                - en_livraison
+                - livree
+                - annulee
+
+            transitions:
+                enregistrer_paiement:
+                    from: nouvelle
+                    to: payee
+                affecter_collecteur:
+                    from: payee
+                    to: affectee
+                demarrer_course:
+                    from: affectee
+                    to: en_course
+                terminer_achats:
+                    from: en_course
+                    to: achats_termines
+                partir_en_livraison:
+                    from: achats_termines
+                    to: en_livraison
+                livrer:
+                    from: en_livraison
+                    to: livree
+                # L'annulation reste ouverte tant que la livraison n'a pas eu lieu.
+                annuler:
+                    from:
+                        - nouvelle
+                        - payee
+                        - affectee
+                        - en_course
+                        - achats_termines
+                        - en_livraison
+                    to: annulee
+
+        # Cycle de vie d'une prestation. Même principe que ci-dessus : cette
+        # configuration est la référence unique des transitions autorisées,
+        # l'énumération StatutPrestation ne les redéclare pas.
+        prestation:
+            type: state_machine
+            marking_store:
+                service: app.marking_store.prestation
+            supports:
+                - App\Entity\Prestation
+            initial_marking: devis
+
+            places:
+                - devis
+                - confirmee
+                - planifiee
+                - en_realisation
+                - livree
+                - facturee
+                - annulee
+
+            transitions:
+                confirmer:
+                    from: devis
+                    to: confirmee
+                planifier:
+                    from: confirmee
+                    to: planifiee
+                demarrer_realisation:
+                    from: planifiee
+                    to: en_realisation
+                livrer:
+                    from: en_realisation
+                    to: livree
+                facturer:
+                    from: livree
+                    to: facturee
+                # L'annulation reste ouverte tant que la facture n'est pas émise.
+                annuler:
+                    from:
+                        - devis
+                        - confirmee
+                        - planifiee
+                        - en_realisation
+                        - livree
+                    to: annulee
+
+        # Cycle de vie d'une réservation de véhicule. Même principe : cette
+        # configuration est la référence unique des transitions autorisées,
+        # l'énumération StatutReservation ne les redéclare pas.
+        #
+        # La confirmation est le point où le véhicule est réellement engagé :
+        # c'est là que TransitionReservationGuard interroge le vérificateur de
+        # disponibilité et refuse la double réservation.
+        reservation:
+            type: state_machine
+            marking_store:
+                service: app.marking_store.reservation
+            supports:
+                - App\Entity\Reservation
+            initial_marking: demande
+
+            places:
+                - demande
+                - confirmee
+                - en_cours
+                - terminee
+                - annulee
+
+            transitions:
+                confirmer:
+                    from: demande
+                    to: confirmee
+                demarrer:
+                    from: confirmee
+                    to: en_cours
+                terminer:
+                    from: en_cours
+                    to: terminee
+                # L'annulation reste ouverte tant que le véhicule n'est pas
+                # rentré ; une location terminée ne s'annule plus.
+                annuler:
+                    from:
+                        - demande
+                        - confirmee
+                        - en_cours
+                    to: annulee

@@ -1,0 +1,95 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}{{ vehicule.immatriculation }}{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('VEHICULE_MANAGE') %}
+        {{ ui.lien(path('app_admin_vehicule_edit', {id: vehicule.id}), 'Modifier', 'edit', 'secondaire') }}
+        <form method="post" action="{{ path('app_admin_vehicule_delete', {id: vehicule.id}) }}"
+              onsubmit="return confirm('Retirer définitivement ce véhicule du parc, photo comprise ? Pour un véhicule immobilisé, préférez l\'état « En maintenance ».');">
+            <input type="hidden" name="_token" value="{{ csrf_token('supprimer' ~ vehicule.id) }}">
+            {{ ui.bouton('Supprimer', 'delete', 'danger') }}
+        </form>
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_vehicule_index'), 'Retour au parc de véhicules') }}
+
+    <div class="mb-6">
+        <div class="flex flex-wrap items-center gap-3">
+            <h2 class="font-headline text-2xl font-bold text-on-surface">{{ vehicule.immatriculation }}</h2>
+            {{ ui.badge_statut(vehicule.etat.libelle, vehicule.etat.couleur) }}
+        </div>
+        <p class="mt-1 text-sm text-on-surface-variant">
+            {{ vehicule.designation }} · {{ vehicule.categorie.libelle }}
+        </p>
+    </div>
+
+    <div class="mb-6 grid gap-5 lg:grid-cols-2">
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Fiche du véhicule</h3>
+            {% set libelleEtat = vehicule.etat.libelle %}
+            {% if not vehicule.estDisponible %}
+                {% set libelleEtat = libelleEtat
+                    ~ ' <span class="text-on-surface-variant">— non engageable sur une réservation</span>' %}
+            {% endif %}
+            {{ ui.fiche([
+                {libelle: 'Immatriculation',
+                 valeur: '<strong>' ~ vehicule.immatriculation|e ~ '</strong>', html: true},
+                {libelle: 'Marque', valeur: vehicule.marque},
+                {libelle: 'Modèle', valeur: vehicule.modele},
+                {libelle: 'Catégorie', valeur: vehicule.categorie.libelle},
+                {libelle: 'Nombre de places', valeur: vehicule.nombrePlaces ~ ' (conducteur compris)'},
+                {libelle: 'État', valeur: libelleEtat}
+            ]) }}
+        </section>
+
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Photo</h3>
+            {% if vehicule.aUnePhoto %}
+                <a href="{{ path('app_admin_vehicule_photo', {id: vehicule.id}) }}"
+                   target="_blank" rel="noopener">
+                    <img class="max-h-72 w-full rounded-lg border border-outline-variant object-cover"
+                         src="{{ path('app_admin_vehicule_photo', {id: vehicule.id}) }}"
+                         alt="Photo du véhicule {{ vehicule.immatriculation }}">
+                </a>
+            {% else %}
+                <div class="flex flex-col items-center justify-center rounded-lg border border-dashed
+                            border-outline-variant py-10 text-center">
+                    <span class="material-symbols-outlined mb-2 text-3xl text-outline-variant">no_photography</span>
+                    <p class="text-sm text-on-surface-variant">
+                        Aucune photo.
+                        {% if is_granted('VEHICULE_MANAGE') %}
+                            <a class="font-semibold text-primary hover:underline"
+                               href="{{ path('app_admin_vehicule_edit', {id: vehicule.id}) }}">En déposer une</a>.
+                        {% endif %}
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    {% if is_granted('VEHICULE_MANAGE') %}
+        {% set boutons %}
+            {% for etat in etats %}
+                {% if etat != vehicule.etat %}
+                    <form method="post" action="{{ path('app_admin_vehicule_etat', {id: vehicule.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('etat' ~ vehicule.id) }}">
+                        <input type="hidden" name="etat" value="{{ etat.value }}">
+                        {{ ui.bouton('Passer en « ' ~ etat.libelle ~ ' »', 'swap_horiz', 'secondaire') }}
+                    </form>
+                {% endif %}
+            {% endfor %}
+        {% endset %}
+
+        {{ ui.avancement(boutons, null, 'Changer l\'état') }}
+
+        {{ ui.note(
+            'Départ en location, entrée à l\'atelier, retour au parc : chaque changement d\'état est
+             journalisé, avec son auteur et son horodatage.',
+            'history'
+        ) }}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+framework:
+    rate_limiter:
+        # Dépôt d'une demande depuis le site public.
+        #
+        # Cinq par heure et par adresse IP : largement au-delà de ce qu'un
+        # visiteur fait — même en s'y reprenant à plusieurs fois — et bien en
+        # deçà de ce qu'un robot tenterait. La fenêtre glissante évite l'effet
+        # de bord du seau fixe, où l'on peut envoyer dix demandes à cheval sur
+        # deux périodes.
+        #
+        # C'est le seul garde-fou qui tienne face à une attaque ciblée : les
+        # pièges de ProtectionAntiSpamType n'arrêtent que les robots ordinaires.
+        depot_demande_publique:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '1 hour'
+
+        # Création d'un compte client depuis le site public.
+        #
+        # Trois par heure et par adresse IP : on ne crée pas son compte quatre
+        # fois de suite, et un quota plus étroit que celui des demandes se
+        # justifie — une inscription écrit un compte de connexion, pas
+        # seulement un dossier. Le seuil laisse malgré tout la place aux
+        # secondes tentatives d'un foyer ou d'un cybercafé partageant une
+        # sortie unique.
+        #
+        # Compté après validation du formulaire : un champ mal rempli — mot de
+        # passe trop court, numéro invalide — ne consomme rien. Une adresse
+        # déjà prise, en revanche, consomme : sonder les adresses connues est
+        # précisément ce contre quoi ce quota protège.
+        inscription_publique:
+            policy: 'sliding_window'
+            limit: 3
+            interval: '1 hour'
+
+        # Connexion par compte Google.
+        #
+        # Le parcours n'écrit rien avant la dernière étape, mais chaque passage
+        # déclenche des appels sortants vers Google — échange du code, et
+        # parfois rechargement des clés de signature. Le quota borne ce que
+        # coûte quelqu'un qui rejouerait l'URL de retour en boucle.
+        #
+        # Vingt : de quoi se tromper de compte Google plusieurs fois de suite,
+        # bien au-delà de ce que fait un visiteur.
+        connexion_google:
+            policy: 'sliding_window'
+            limit: 20
+            interval: '1 hour'
+
+        # Recherche de disponibilité : sans écriture, mais elle interroge la
+        # base. Généreuse, pour ne pas gêner quelqu'un qui compare des dates.
+        recherche_disponibilite:
+            policy: 'sliding_window'
+            limit: 60
+            interval: '1 hour'

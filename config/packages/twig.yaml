@@ -1,6 +1,21 @@
 twig:
     file_name_pattern: '*.twig'
 
+    # Thème de formulaire Tailwind fourni par Symfony : les champs, libellés,
+    # aides et messages d'erreur sortent habillés sans qu'aucun gabarit n'ait à
+    # les décrire un par un. Le rendu reste cohérent d'un module à l'autre,
+    # y compris sur les formulaires qu'on ajoutera plus tard.
+    form_themes:
+        - 'tailwind_2_layout.html.twig'
+
+    # La connexion par Google se propose depuis deux écrans qui n'ont pas de
+    # contrôleur commun — la page de connexion et celle d'inscription. Plutôt
+    # que de faire passer la même variable par les deux, la configuration est
+    # exposée globalement : les gabarits demandent `google.estConfiguree` et
+    # n'affichent le bouton que si l'installation dispose d'identifiants.
+    globals:
+        google: '@App\Security\Google\ConfigurationGoogle'
+
 when@test:
     twig:
         strict_variables: true

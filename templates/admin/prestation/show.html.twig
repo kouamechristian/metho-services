@@ -1,0 +1,186 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Prestation n°{{ prestation.id }}{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('PRESTATION_EDIT') and prestation.statut.value == 'devis' %}
+        {{ ui.lien(path('app_admin_prestation_edit', {id: prestation.id}), 'Modifier le devis', 'edit', 'secondaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_prestation_index'), 'Retour aux prestations') }}
+
+    <div class="mb-6">
+        <div class="flex flex-wrap items-center gap-3">
+            <h2 class="font-headline text-2xl font-bold text-on-surface">Prestation n°{{ prestation.id }}</h2>
+            {{ ui.badge_statut(prestation.statut.libelle, prestation.statut.couleur) }}
+        </div>
+        <p class="mt-1 text-sm text-on-surface-variant">
+            {{ prestation.type.libelle }} ·
+            <a class="text-primary hover:underline"
+               href="{{ path('app_admin_client_show', {id: prestation.client.id}) }}">{{ prestation.client.nom }}</a>
+            · devis du {{ prestation.dateCreation|date('d/m/Y') }}
+        </p>
+    </div>
+
+    {# --- Devis et planning ------------------------------------------- #}
+    <div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {{ ui.tuile('Tarif', prestation.montant|number_format(0, ',', ' '),
+            prestation.tarif.libelle ?: 'aucune formule', 'request_quote', 'primary') }}
+        {{ ui.tuile(
+            'Date prévue',
+            prestation.datePrevue ? prestation.datePrevue|date('d/m/Y') : '—',
+            prestation.datePrevue ? prestation.datePrevue|date('H:i') : 'à planifier',
+            'event',
+            'secondary'
+        ) }}
+        {{ ui.tuile(
+            'Agent affecté',
+            prestation.agentAffecte ? prestation.agentAffecte.nomComplet : '—',
+            prestation.lieu ?: 'lieu non renseigné',
+            'badge',
+            'outline'
+        ) }}
+        {{ ui.tuile(
+            'Livrables remis',
+            prestation.livrables|filter(l => l.estLivre)|length ~ ' / ' ~ prestation.livrables|length,
+            prestation.tousLivrablesRemis ? 'tous remis' : 'en cours',
+            'inventory_2',
+            prestation.tousLivrablesRemis ? 'primary' : 'tertiary'
+        ) }}
+    </div>
+
+    {% if prestation.optionsLisibles is not empty %}
+        {% set options %}
+            Options :
+            {% for libelle, valeur in prestation.optionsLisibles %}
+                {{ libelle }} = <strong>{{ valeur }}</strong>{{ not loop.last ? ' · ' }}
+            {% endfor %}
+        {% endset %}
+        {{ ui.note(options, 'tune') }}
+    {% endif %}
+
+    {# --- Avancement ---------------------------------------------------- #}
+    {% set noms = transitions|map(t => t.name) %}
+    {% set libelles = {
+        'confirmer': 'Confirmer le devis',
+        'demarrer_realisation': 'Démarrer la réalisation',
+        'livrer': 'Déclarer livrée',
+        'facturer': 'Facturer',
+        'annuler': 'Annuler la prestation'
+    } %}
+    {% set ouvertes = transitions|filter(t => t.name != 'planifier') %}
+    {% set aucune = ouvertes is empty
+        ? (prestation.statut.estFinal ? 'Prestation terminée : aucune action possible.' : 'Aucune action ne vous est ouverte sur cette prestation.')
+        : null %}
+
+    {% set boutons %}
+        {% for transition in ouvertes %}
+            {{ ui.transition(
+                path('app_admin_prestation_transition', {id: prestation.id, transition: transition.name}),
+                csrf_token('transition' ~ prestation.id),
+                libelles[transition.name]|default(transition.name),
+                transition.name == 'annuler'
+            ) }}
+        {% endfor %}
+    {% endset %}
+
+    <div class="mt-6"></div>
+    {{ ui.avancement(boutons, aucune) }}
+
+    {% if 'planifier' in noms %}
+        <section class="mb-6 max-w-xl rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Planifier la prestation</h3>
+            {{ form_start(formPlanification) }}
+                {{ form_errors(formPlanification) }}
+                {{ form_row(formPlanification.datePrevue) }}
+                {{ form_row(formPlanification.lieu) }}
+                {{ form_row(formPlanification.agentAffecte) }}
+                <div class="mt-4">{{ ui.bouton('Planifier', 'event_available', 'primaire') }}</div>
+            {{ form_end(formPlanification) }}
+        </section>
+    {% endif %}
+
+    {# --- Livrables ------------------------------------------------------ #}
+    <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Livrables</h3>
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes(['Description', 'Fichier', 'Remise', '']) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for livrable in prestation.livrables %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-3">{{ livrable.description }}</td>
+                    <td class="px-4 py-3">
+                        {% if livrable.aUnFichier %}
+                            <a class="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                               href="{{ path('app_admin_livrable_telecharger', {id: livrable.id}) }}">
+                                <span class="material-symbols-outlined text-[18px]">download</span> Télécharger
+                            </a>
+                        {% else %}
+                            <span class="text-sm text-on-surface-variant">aucun fichier</span>
+                        {% endif %}
+
+                        {% if is_granted('PRESTATION_REALISER', prestation) and formsFichier[livrable.id] is defined %}
+                            {{ form_start(formsFichier[livrable.id], {attr: {class: 'mt-2 flex flex-wrap items-center gap-2'}}) }}
+                                {{ form_widget(formsFichier[livrable.id].fichier) }}
+                                <button type="submit"
+                                        class="text-sm text-on-surface-variant underline-offset-2 hover:text-primary hover:underline">
+                                    {{ livrable.aUnFichier ? 'Remplacer' : 'Déposer' }}
+                                </button>
+                            {{ form_end(formsFichier[livrable.id]) }}
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        {% if livrable.estLivre %}
+                            {{ livrable.dateLivraison|date('d/m/Y H:i') }}
+                        {% else %}
+                            <span class="text-on-surface-variant">en attente</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        {% if is_granted('PRESTATION_REALISER', prestation) and not livrable.estLivre %}
+                            <div class="flex items-center justify-end gap-3">
+                                <form method="post" action="{{ path('app_admin_livrable_remettre', {id: livrable.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('livrable' ~ livrable.id) }}">
+                                    <button type="submit"
+                                            class="text-sm text-on-surface-variant underline-offset-2 hover:text-primary hover:underline">
+                                        Marquer remis
+                                    </button>
+                                </form>
+                                <form method="post" action="{{ path('app_admin_livrable_delete', {id: livrable.id}) }}"
+                                      onsubmit="return confirm('Supprimer ce livrable et son fichier ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('livrable' ~ livrable.id) }}">
+                                    <button type="submit"
+                                            class="text-sm text-on-surface-variant underline-offset-2 hover:text-error hover:underline">
+                                        Supprimer
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(4, 'Aucun livrable enregistré.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau() }}
+
+    {% if is_granted('PRESTATION_REALISER', prestation) and not prestation.statut.estFinal %}
+        <section class="mt-5 max-w-xl rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Ajouter un livrable</h3>
+            {{ form_start(formLivrable) }}
+                {{ form_row(formLivrable.description) }}
+                {{ form_row(formLivrable.fichier) }}
+                <div class="mt-4">{{ ui.bouton('Enregistrer le livrable', 'add', 'primaire') }}</div>
+            {{ form_end(formLivrable) }}
+        </section>
+    {% endif %}
+
+    <div class="mt-6">
+        {% include 'admin/document/_actions.html.twig' with {
+            pole: 'prestation', dossier: prestation, documents: documents|default([])
+        } %}
+    </div>
+{% endblock %}

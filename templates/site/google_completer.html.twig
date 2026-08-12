@@ -1,0 +1,124 @@
+{#
+    Troisième et dernière étape de l'inscription par Google : les deux
+    renseignements que Google ne sait pas donner.
+
+    L'identité affichée vient de la session, où elle a été déposée après
+    vérification de la signature de Google. Elle est montrée mais **pas
+    modifiable** : ce n'est pas une commodité d'affichage, c'est ce qui
+    interdit de s'inscrire sous l'adresse d'autrui en retouchant un champ.
+    Aucun de ces trois libellés n'est un champ de formulaire.
+#}
+{% extends 'site/base.html.twig' %}
+{% import 'site/_ui.html.twig' as site %}
+{% import '_google.html.twig' as google_ui %}
+
+{% block title %}Finaliser mon compte — Metho Services{% endblock %}
+
+{% block contenu %}
+    {{ site.hero_pole(
+        'primary',
+        'Espace client',
+        'Plus qu\'une étape',
+        'Votre compte Google est reconnu. Il nous manque deux renseignements que Google ne transmet pas : de quoi vous joindre, et où vous livrer.',
+        'how_to_reg'
+    ) }}
+
+    <section class="py-12 sm:py-16">
+        <div class="mx-auto grid max-w-5xl gap-8 px-4 sm:px-6 lg:grid-cols-3 lg:px-8">
+            <div class="lg:col-span-2">
+                <div class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 sm:p-8">
+                    {# Ce que Google a attesté — pour information, non modifiable. #}
+                    <div class="flex items-start gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+                        {{ google_ui.logo() }}
+                        <div class="min-w-0">
+                            <p class="font-semibold text-on-surface">{{ identite.nomComplet }}</p>
+                            <p class="truncate text-sm text-on-surface-variant">{{ identite.email }}</p>
+                            <p class="mt-1 text-xs text-on-surface-variant">
+                                Ces informations viennent de votre compte Google et ne peuvent pas être
+                                modifiées ici.
+                            </p>
+                        </div>
+                    </div>
+
+                    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                        {# Même règle que les formulaires de demande : on n'invite à
+                           corriger des champs que s'il y en a. Voir
+                           site/demande/_formulaire.html.twig. #}
+                        {% if not form.vars.valid %}
+                            <div class="mt-5 flex items-start gap-3 rounded-md border border-error/30 bg-error-container
+                                        px-4 py-3 text-sm text-on-error-container" role="alert">
+                                <span class="material-symbols-outlined text-[20px]">error</span>
+                                <div>
+                                    <p class="font-semibold">Votre compte n'a pas pu être créé.</p>
+                                    {% if not form.vars.errors|length %}
+                                        <p class="mt-0.5">Corrigez les points signalés ci-dessous, puis renvoyez.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+                        {{ form_errors(form) }}
+
+                        <div class="mt-6 space-y-4">
+                            {{ form_row(form.telephone) }}
+                            {{ form_row(form.lieuHabitation) }}
+                            {{ form_row(form.nomClient) }}
+                        </div>
+
+                        {# Pièges anti-robots : invisibles, sans effet pour un visiteur. #}
+                        <div class="hidden" aria-hidden="true">{{ form_row(form.antispam.complement) }}</div>
+                        {{ form_widget(form.antispam.ouvertureLe) }}
+
+                        <div class="mt-6 flex flex-col gap-3 border-t border-outline-variant pt-5 sm:flex-row sm:items-center">
+                            <button type="submit"
+                                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5
+                                           text-sm font-bold text-on-primary transition hover:brightness-110">
+                                <span class="material-symbols-outlined text-[20px]">check</span>
+                                Créer mon compte
+                            </button>
+                            <p class="text-xs text-on-surface-variant">
+                                Vos coordonnées ne servent qu'au traitement de vos dossiers.
+                            </p>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+
+                <p class="mt-5 text-center text-sm text-on-surface-variant">
+                    Ce n'est pas le bon compte&nbsp;?
+                    <a class="font-semibold text-primary hover:underline" href="{{ path('app_google_demarrer') }}">
+                        Recommencer avec un autre
+                    </a>
+                </p>
+            </div>
+
+            <aside class="space-y-5">
+                <div class="rounded-2xl border-t-4 border-primary bg-surface-container-low p-6">
+                    <h3 class="font-headline text-base font-bold text-on-surface">Pourquoi ces deux questions</h3>
+                    <ul class="mt-4 space-y-3 text-sm">
+                        <li class="flex gap-3">
+                            <span class="material-symbols-outlined text-[20px] text-primary">call</span>
+                            <span class="text-on-surface-variant">
+                                Un collecteur vous appelle pour confirmer une liste de courses ou
+                                convenir d'un passage.
+                            </span>
+                        </li>
+                        <li class="flex gap-3">
+                            <span class="material-symbols-outlined text-[20px] text-primary">home_pin</span>
+                            <span class="text-on-surface-variant">
+                                C'est l'adresse de livraison par défaut de vos commandes. Elle reste
+                                modifiable dossier par dossier.
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6">
+                    <h3 class="font-headline text-base font-bold text-on-surface">Aucun mot de passe à retenir</h3>
+                    <p class="mt-2 text-sm text-on-surface-variant">
+                        Votre compte se connectera par Google. Vous pourrez définir un mot de passe
+                        plus tard si vous préférez.
+                    </p>
+                </div>
+            </aside>
+        </div>
+    </section>
+{% endblock %}

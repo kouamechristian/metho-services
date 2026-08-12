@@ -4,6 +4,122 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Répertoire des justificatifs de dépense (photos de reçus).
+    #
+    # Volontairement HORS de public/ : ces pièces comptables ne doivent pas
+    # être servies directement par le serveur web. Elles ne sont accessibles
+    # que par JustificatifController, qui vérifie l'habilitation.
+    #
+    # En production, il est préférable de viser un emplacement extérieur au
+    # répertoire de déploiement, pour que les pièces survivent aux mises en
+    # ligne : définir la variable d'environnement JUSTIFICATIFS_DIR.
+    app.justificatifs_dir_defaut: '%kernel.project_dir%/var/uploads/justificatifs'
+    app.justificatifs_dir: '%env(default:app.justificatifs_dir_defaut:JUSTIFICATIFS_DIR)%'
+
+    # Fichiers livrés aux clients (montages, maquettes, dossiers). Mêmes
+    # exigences : hors de public/, servis par un contrôleur habilité.
+    app.livrables_dir_defaut: '%kernel.project_dir%/var/uploads/livrables'
+    app.livrables_dir: '%env(default:app.livrables_dir_defaut:LIVRABLES_DIR)%'
+
+    # Photos des véhicules du parc. Mêmes exigences : l'immatriculation est
+    # lisible sur le cliché, la photo n'est donc pas servie directement par le
+    # serveur web mais par VehiculeController, qui vérifie l'habilitation.
+    app.photos_vehicules_dir_defaut: '%kernel.project_dir%/var/uploads/vehicules'
+    app.photos_vehicules_dir: '%env(default:app.photos_vehicules_dir_defaut:PHOTOS_VEHICULES_DIR)%'
+
+    # Identité de l'agence, imprimée sur les devis et les factures.
+    #
+    # Les mentions légales ivoiriennes — RCCM, compte contribuable, régime
+    # d'imposition — sont obligatoires sur toute facture : elles sont donc
+    # paramétrées ici plutôt qu'écrites dans un gabarit, pour être renseignées
+    # au déploiement sans toucher au code. Voir docs/documents.md.
+    app.societe:
+        nom: '%env(default:app.societe.nom_defaut:SOCIETE_NOM)%'
+        forme: '%env(default:app.societe.forme_defaut:SOCIETE_FORME)%'
+        activite: '%env(default:app.societe.activite_defaut:SOCIETE_ACTIVITE)%'
+        adresse: '%env(default:app.passerelle.vide:SOCIETE_ADRESSE)%'
+        telephone: '%env(default:app.passerelle.vide:SOCIETE_TELEPHONE)%'
+        email: '%env(default:app.passerelle.vide:SOCIETE_EMAIL)%'
+        rccm: '%env(default:app.passerelle.vide:SOCIETE_RCCM)%'
+        compte_contribuable: '%env(default:app.passerelle.vide:SOCIETE_COMPTE_CONTRIBUABLE)%'
+        regime_fiscal: '%env(default:app.passerelle.vide:SOCIETE_REGIME_FISCAL)%'
+        capital: '%env(default:app.passerelle.vide:SOCIETE_CAPITAL)%'
+        banque: '%env(default:app.passerelle.vide:SOCIETE_BANQUE)%'
+        couleur: '%env(default:app.societe.couleur_defaut:SOCIETE_COULEUR)%'
+
+    app.societe.nom_defaut: 'Metho Services'
+    app.societe.forme_defaut: ''
+    app.societe.activite_defaut: 'Marché · Prestations · Location de véhicules'
+    # Bleu de la charte, repris de assets/styles/app.css.
+    app.societe.couleur_defaut: '#2f6fbb'
+
+    # TVA — Côte d'Ivoire : 18 % sur les prestations de service.
+    #
+    # `assujetti` à false produit des documents sans TVA, avec la mention
+    # d'exonération : c'est la situation d'une entreprise relevant d'un régime
+    # qui n'y est pas soumis. Le taux reste paramétré pour le jour où elle le
+    # devient.
+    app.tva.taux: '%env(int:default:app.tva.taux_defaut:TVA_TAUX)%'
+    app.tva.taux_defaut: 18
+    app.tva.assujetti: '%env(bool:default:app.tva.assujetti_defaut:TVA_ASSUJETTI)%'
+    app.tva.assujetti_defaut: true
+
+    # --- Connexion par compte Google --------------------------------------
+    #
+    # Mêmes règles que les passerelles de paiement : rien en dur, chaîne vide
+    # pour seule valeur par défaut. Sans identifiants, la connexion par Google
+    # se déclare non configurée, le bouton disparaît et les routes rendent un
+    # 404 — l'application tourne en développement sans ouvrir de projet Google.
+    #
+    # Renseignement des variables : voir docs/connexion-google.md.
+    app.google.client_id: '%env(default:app.passerelle.vide:GOOGLE_OAUTH_CLIENT_ID)%'
+    app.google.client_secret: '%env(default:app.passerelle.vide:GOOGLE_OAUTH_CLIENT_SECRET)%'
+
+    # Identifiants clients supplémentaires dont on accepte les jetons : celui
+    # d'iOS, qui n'émet pas pour le même destinataire que le web. Liste séparée
+    # par des virgules, vide par défaut.
+    app.google.audiences: '%env(csv:default:app.passerelle.vide:GOOGLE_OAUTH_AUDIENCES)%'
+
+    # Durées de vie des jetons d'API, reprises depuis l'environnement pour
+    # être lisibles depuis le code applicatif (voir docs/api.md).
+    # --- Notifications ---------------------------------------------------
+    app.fcm.compte_service: '%env(FCM_SERVICE_ACCOUNT)%'
+    app.sms.url: '%env(SMS_GATEWAY_URL)%'
+    app.sms.cle: '%env(SMS_GATEWAY_KEY)%'
+    app.sms.expediteur: '%env(SMS_GATEWAY_SENDER)%'
+    app.sms.champ_expediteur: '%env(SMS_GATEWAY_FIELD_FROM)%'
+    app.sms.champ_destinataire: '%env(SMS_GATEWAY_FIELD_TO)%'
+    app.sms.champ_texte: '%env(SMS_GATEWAY_FIELD_TEXT)%'
+
+    app.jwt.ttl: '%env(int:JWT_TTL)%'
+    app.jwt.refresh_ttl: '%env(int:JWT_REFRESH_TTL)%'
+
+    # Passerelles de paiement mobile — Wave, Orange Money, MTN MoMo.
+    #
+    # Aucune clé n'est écrite ici : toutes viennent de l'environnement, avec
+    # une chaîne vide pour seule valeur par défaut. Une passerelle sans clé se
+    # déclare « non configurée » et refuse d'initier, ce qui permet de faire
+    # tourner l'application en développement sans le moindre secret.
+    #
+    # Renseignement des variables : voir docs/paiements.md.
+    app.passerelle.vide: ''
+
+    app.wave.api_key: '%env(default:app.passerelle.vide:WAVE_API_KEY)%'
+    app.wave.webhook_secret: '%env(default:app.passerelle.vide:WAVE_WEBHOOK_SECRET)%'
+    app.wave.api_url: '%env(default:app.passerelle.vide:WAVE_API_URL)%'
+
+    app.orange_money.api_key: '%env(default:app.passerelle.vide:ORANGE_MONEY_API_KEY)%'
+    app.orange_money.webhook_secret: '%env(default:app.passerelle.vide:ORANGE_MONEY_WEBHOOK_SECRET)%'
+    app.orange_money.api_url: '%env(default:app.passerelle.vide:ORANGE_MONEY_API_URL)%'
+    app.orange_money.merchant_key: '%env(default:app.passerelle.vide:ORANGE_MONEY_MERCHANT_KEY)%'
+
+    app.mtn_momo.api_key: '%env(default:app.passerelle.vide:MTN_MOMO_API_KEY)%'
+    app.mtn_momo.webhook_secret: '%env(default:app.passerelle.vide:MTN_MOMO_WEBHOOK_SECRET)%'
+    app.mtn_momo.api_url: '%env(default:app.passerelle.vide:MTN_MOMO_API_URL)%'
+    app.mtn_momo.user_id: '%env(default:app.passerelle.vide:MTN_MOMO_USER_ID)%'
+    app.mtn_momo.subscription_key: '%env(default:app.passerelle.vide:MTN_MOMO_SUBSCRIPTION_KEY)%'
+    app.mtn_momo.environnement: '%env(default:app.mtn_momo.environnement_defaut:MTN_MOMO_ENVIRONNEMENT)%'
+    app.mtn_momo.environnement_defaut: 'sandbox'
 
 services:
     # default configuration for services in *this* file
@@ -19,6 +135,159 @@ services:
             - '../src/DependencyInjection/'
             - '../src/Entity/'
             - '../src/Kernel.php'
+            # Déclaré explicitement ci-dessous, une instance par machine à états.
+            - '../src/Workflow/EnumMarkingStore.php'
+            # Vocabulaire du jeu de données de test : rien que des constantes
+            # et des méthodes statiques, aucune dépendance à injecter.
+            - '../src/DataFixtures/JeuDeDonnees.php'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+    App\Service\StockageJustificatifs:
+        arguments:
+            $repertoire: '%app.justificatifs_dir%'
+
+    App\Service\StockageLivrables:
+        arguments:
+            $repertoire: '%app.livrables_dir%'
+
+    App\Service\StockagePhotosVehicules:
+        arguments:
+            $repertoire: '%app.photos_vehicules_dir%'
+
+    # Conversion place ⇄ énumération, pour chaque machine à états.
+    app.marking_store.commande_marche:
+        class: App\Workflow\EnumMarkingStore
+        arguments:
+            $enumeration: 'App\Enum\StatutCommandeMarche'
+
+    app.marking_store.prestation:
+        class: App\Workflow\EnumMarkingStore
+        arguments:
+            $enumeration: 'App\Enum\StatutPrestation'
+
+    app.marking_store.reservation:
+        class: App\Workflow\EnumMarkingStore
+        arguments:
+            $enumeration: 'App\Enum\StatutReservation'
+
+    # --- API REST ----------------------------------------------------------
+
+    App\EventSubscriber\ExceptionApiSubscriber:
+        arguments:
+            $debug: '%kernel.debug%'
+
+    # --- Connexion par compte Google --------------------------------------
+
+    App\Security\Google\ConfigurationGoogle:
+        arguments:
+            $identifiantClient: '%app.google.client_id%'
+            $secretClient: '%app.google.client_secret%'
+            $audiencesSupplementaires: '%app.google.audiences%'
+
+    # L'alias est déclaré plutôt que laissé à l'inférence : l'interface existe
+    # pour que les tests puissent substituer leur propre jeu de clés, et une
+    # seconde implémentation ferait disparaître l'alias automatique sans
+    # prévenir.
+    App\Security\Google\ClesDeSignatureGoogle: '@App\Security\Google\ClesPubliquesGoogle'
+
+    # --- Documents commerciaux --------------------------------------------
+
+    App\Service\GenerateurPdf:
+        arguments:
+            $societe: '%app.societe%'
+
+    App\Service\FabriqueDocuments:
+        arguments:
+            $tauxTva: '%app.tva.taux%'
+            $assujettiTva: '%app.tva.assujetti%'
+
+    # --- Passerelles de paiement mobile -----------------------------------
+    #
+    # Chaque implémentation reçoit sa propre configuration ; le registre les
+    # collecte toutes par le tag posé ci-dessous. Ajouter un opérateur ne
+    # demande donc que sa classe et ses trois lignes de configuration.
+    _instanceof:
+        App\Passerelle\PaymentGatewayInterface:
+            tags: ['app.passerelle_paiement']
+        App\Notification\CanalNotification:
+            tags: ['app.canal_notification']
+
+    App\Passerelle\Passerelles:
+        arguments:
+            $passerelles: !tagged_iterator app.passerelle_paiement
+
+    app.configuration.wave:
+        class: App\Passerelle\ConfigurationPasserelle
+        arguments:
+            $cleApi: '%app.wave.api_key%'
+            $secretWebhook: '%app.wave.webhook_secret%'
+            $urlBase: '%app.wave.api_url%'
+
+    App\Passerelle\WaveGateway:
+        arguments:
+            $configuration: '@app.configuration.wave'
+
+    app.configuration.orange_money:
+        class: App\Passerelle\ConfigurationPasserelle
+        arguments:
+            $cleApi: '%app.orange_money.api_key%'
+            $secretWebhook: '%app.orange_money.webhook_secret%'
+            $urlBase: '%app.orange_money.api_url%'
+            $identifiantMarchand: '%app.orange_money.merchant_key%'
+
+    App\Passerelle\OrangeMoneyGateway:
+        arguments:
+            $configuration: '@app.configuration.orange_money'
+
+    app.configuration.mtn_momo:
+        class: App\Passerelle\ConfigurationPasserelle
+        arguments:
+            $cleApi: '%app.mtn_momo.api_key%'
+            $secretWebhook: '%app.mtn_momo.webhook_secret%'
+            $urlBase: '%app.mtn_momo.api_url%'
+            $identifiantMarchand: '%app.mtn_momo.user_id%'
+            $cleAbonnement: '%app.mtn_momo.subscription_key%'
+            $environnement: '%app.mtn_momo.environnement%'
+
+    App\Passerelle\MtnMomoGateway:
+        arguments:
+            $configuration: '@app.configuration.mtn_momo'
+
+    # --- Notifications ----------------------------------------------------
+    #
+    # Même parti pris que pour les passerelles de paiement : les canaux sont
+    # collectés par un tag, et ajouter WhatsApp demain ne demandera qu'une
+    # classe. Le service central n'en connaît aucun nommément.
+    App\Notification\ServiceNotifications:
+        arguments:
+            $canaux: !tagged_iterator app.canal_notification
+
+    App\Notification\JetonGoogle:
+        arguments:
+            $cheminCompteService: '%app.fcm.compte_service%'
+
+    App\Notification\CanalSms:
+        arguments:
+            $url: '%app.sms.url%'
+            $cle: '%app.sms.cle%'
+            $expediteur: '%app.sms.expediteur%'
+            $champs:
+                expediteur: '%app.sms.champ_expediteur%'
+                destinataire: '%app.sms.champ_destinataire%'
+                texte: '%app.sms.champ_texte%'
+
+# ─────────────────────────────────────────────────────────────────────────
+#  Les tests fonctionnels ne sortent pas sur le réseau.
+#
+#  Le vérificateur de jetons Google est traversé pour de bon — c'est lui qui
+#  garde la porte, et le contourner ne prouverait rien de l'endpoint. Seule
+#  la **source des clés publiques** est remplacée : au lieu d'interroger
+#  Google, on rend la clé du dépôt, celle avec laquelle les tests forgent
+#  leurs jetons. Signature, algorithme, émetteur, destinataire et fenêtre de
+#  validité restent vérifiés sans indulgence.
+# ─────────────────────────────────────────────────────────────────────────
+when@test:
+    services:
+        App\Tests\Security\Google\ClesDuDepot: ~
+        App\Security\Google\ClesDeSignatureGoogle: '@App\Tests\Security\Google\ClesDuDepot'

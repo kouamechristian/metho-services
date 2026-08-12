@@ -1,0 +1,37 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}{{ titre }}{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_formule_show', {id: formule.id}), 'Retour à la formule') }}
+
+    {% set chapeau = 'Formule « ' ~ formule.libelle ~ ' » — ' ~ formule.typeTarif.libelle %}
+    {% if formule.typeTarif.uniteBornes %}
+        {% set chapeau = chapeau ~ ' · bornes exprimées en ' ~ formule.typeTarif.uniteBornes %}
+    {% endif %}
+    {{ ui.entete(titre, chapeau) }}
+
+    {{ ui.debut_formulaire() }}
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">{{ form_row(form.libelle) }}</div>
+                {{ form_row(form.montant) }}
+                {{ form_row(form.position) }}
+                {{ form_row(form.valeurMin) }}
+                {{ form_row(form.valeurMax) }}
+                <div class="sm:col-span-2">{{ form_row(form.actif) }}</div>
+            </div>
+
+            {{ ui.actions_formulaire(path('app_admin_formule_show', {id: formule.id})) }}
+        {{ form_end(form) }}
+    {{ ui.fin_formulaire() }}
+
+    {{ ui.note(
+        'Un palier couvre un intervalle de valeurs. Une borne haute laissée vide signifie
+         « et au-delà » : c\'est ainsi que se termine une grille, sans plafond arbitraire.',
+        'stairs'
+    ) }}
+{% endblock %}

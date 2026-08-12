@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Icone adaptative, pour Android 8 (API 26) et au-dela.
+
+    Le fond est une couleur, et c'est tout ce qui distingue les deux
+    applications : `@color/fond_lanceur` est defini dans le jeu de ressources
+    de chaque variante (`src/client/` et `src/collecteur/`), jamais dans
+    `src/main/`. Gradle choisit le bon a la compilation.
+
+    Les appareils anterieurs a l'API 26 ignorent ce fichier et retombent sur
+    les PNG de `mipmap-*/ic_launcher.png`, eux aussi fournis par variante.
+
+    `<monochrome>` sert aux icones thematiques d'Android 13+ : sans lui, le
+    lanceur en theme sombre affiche une pastille grise a la place du glyphe.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/fond_lanceur" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>

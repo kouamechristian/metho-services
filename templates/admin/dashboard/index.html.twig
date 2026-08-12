@@ -1,0 +1,92 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Tableau de bord{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('TABLEAU_BORD_VIEW') %}
+        {{ ui.lien(path('app_admin_pilotage'), 'Pilotage', 'monitoring', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Bonjour ' ~ app.user.prenom,
+        'Voici les modules auxquels votre compte donne accès. Ce qui n\'apparaît pas ici ne vous est pas ouvert.'
+    ) }}
+
+    {# Raccourcis vers les modules, filtrés par habilitation : la même règle
+       que le menu latéral, présentée en grand pour un premier écran. #}
+    {% set modules = [
+        {droit: 'CLIENT_VIEW', route: 'app_admin_client_index', libelle: 'Clients', icone: 'contacts',
+         texte: 'Répertoire, soldes et historique', accent: 'primary'},
+        {droit: 'MARCHE_VIEW', route: 'app_admin_marche_index', libelle: 'Marché', icone: 'shopping_basket',
+         texte: 'Commandes de courses', accent: 'pole-marche'},
+        {droit: 'PRESTATION_VIEW', route: 'app_admin_prestation_index', libelle: 'Prestations', icone: 'movie_edit',
+         texte: 'Devis, planning et livrables', accent: 'pole-prestation'},
+        {droit: 'VEHICULE_VIEW', route: 'app_admin_vehicule_index', libelle: 'Parc de véhicules', icone: 'directions_car',
+         texte: 'Flotte et disponibilité', accent: 'pole-location'},
+        {droit: 'RESERVATION_VIEW', route: 'app_admin_reservation_index', libelle: 'Réservations', icone: 'event_available',
+         texte: 'Locations et courses', accent: 'pole-location'},
+        {droit: 'FACTURE_VIEW', route: 'app_admin_document_index', libelle: 'Devis & factures', icone: 'receipt_long',
+         texte: 'Documents émis', accent: 'secondary'},
+        {droit: 'FACTURE_VIEW', route: 'app_admin_paiement_index', libelle: 'Paiements', icone: 'payments',
+         texte: 'Règlements reçus', accent: 'secondary'},
+        {droit: 'TARIF_VIEW', route: 'app_admin_formule_index', libelle: 'Grille tarifaire', icone: 'sell',
+         texte: 'Formules et paliers', accent: 'tertiary'},
+        {droit: 'USER_LIST', route: 'app_admin_user_index', libelle: 'Utilisateurs', icone: 'group',
+         texte: 'Comptes du personnel', accent: 'outline'},
+        {droit: 'AUDIT_LOG_VIEW', route: 'app_admin_audit_index', libelle: 'Journal d\'audit', icone: 'history',
+         texte: 'Qui a fait quoi, et quand', accent: 'outline'}
+    ] %}
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {% for module in modules %}
+            {% if is_granted(module.droit) %}
+                <a href="{{ path(module.route) }}"
+                   class="group glass-card rounded-xl border-t-4 border-{{ module.accent }} p-5 transition
+                          hover:-translate-y-0.5 hover:shadow-md">
+                    <div class="mb-3 flex items-center justify-between">
+                        <span class="rounded-lg bg-{{ module.accent }}/10 p-2.5 text-{{ module.accent }}">
+                            <span class="material-symbols-outlined">{{ module.icone }}</span>
+                        </span>
+                        <span class="material-symbols-outlined text-outline-variant transition group-hover:translate-x-0.5 group-hover:text-primary">
+                            arrow_forward
+                        </span>
+                    </div>
+                    <p class="font-headline text-base font-bold text-on-surface">{{ module.libelle }}</p>
+                    <p class="mt-0.5 text-sm text-on-surface-variant">{{ module.texte }}</p>
+                </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold">Votre compte</h3>
+            {{ ui.fiche([
+                {libelle: 'Nom', valeur: app.user.nomComplet},
+                {libelle: 'Courriel', valeur: app.user.email},
+                {libelle: 'Téléphone', valeur: app.user.telephone
+                    ? app.user.telephone|e
+                    : '<span class="text-outline">non renseigné</span>', html: true},
+                {libelle: 'Rôles', valeur: app.user.libellesRoles|join(', ')}
+            ]) }}
+        </section>
+
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="font-headline text-base font-bold">Vos habilitations</h3>
+            <p class="mb-3 mt-1 text-sm text-on-surface-variant">
+                Ce que votre compte peut faire. Un module absent du menu correspond à une
+                habilitation absente de cette liste.
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+                {% for permission in permissions|filter(p => is_granted(p)) %}
+                    <code class="rounded bg-surface-container-high px-2 py-0.5 text-xs text-on-surface-variant">{{ permission }}</code>
+                {% else %}
+                    <p class="text-sm text-outline">Aucune habilitation particulière.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+{% endblock %}

@@ -1,12 +1,272 @@
-{% extends 'base.html.twig' %}
+{#
+    Page publique du pôle Prestations — reprise de la maquette
+    `p_le_prestations_d_tails_du_service.html`.
 
-{% block title %}Pôle Prestations — Metho Services{% endblock %}
+    Le contenu, la mise en page et les textes sont ceux de la maquette. Seules
+    les destinations changent, et le formulaire de devis est le vrai.
 
-{% block body %}
-    <h1 class="page-title">Pôle Prestations</h1>
-    <p class="page-lead">Catalogue de services, devis, interventions et facturation.</p>
+    L'en-tête et le pied de page de cette maquette ne sont pas repris : elle
+    porte les siens, différents de ceux des deux autres, et un site n'a qu'une
+    coquille (voir site/base.html.twig).
 
-    <div class="card">
-        <p>Module à implémenter : entités, formulaires et vues du pôle Prestations.</p>
-    </div>
+    ─────────────────────────────────────────────────────────────────────────
+     LE FORMULAIRE DE DEVIS EST CELUI DE L'APPLICATION
+
+     La maquette dessine un formulaire qui ne part nulle part : aucune action,
+     et un script qui simule l'envoi — « Envoi en cours… », puis « Demande
+     envoyée ! » — sans que rien ne soit transmis. Le livrer tel quel ferait
+     disparaître en silence toutes les demandes reçues.
+
+     C'est donc le formulaire réel qui est rendu dans la carte de la maquette :
+     `DemandePrestationType`, soumis à `app_site_demande_prestation`. Il apporte
+     avec lui le jeton CSRF, les pièges anti-robots et la limitation de débit
+     (voir docs/site-public.md).
+
+     Deux écarts s'ensuivent, tous deux nécessaires pour que le formulaire
+     puisse aboutir :
+
+      • un champ « Formule » est ajouté — l'application en exige une pour figer
+        le tarif, et la maquette n'en prévoyait pas ;
+      • en cas d'erreur de saisie, la soumission retombe sur la page de demande
+        complète, qui sait afficher les erreurs champ par champ.
+
+     Les champs facultatifs (e-mail, date, durée, lieu) restent sur cette
+     page-là : la maquette annonce un devis « express », et c'est ce qu'il est.
+    ─────────────────────────────────────────────────────────────────────────
+#}
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Prestations Audiovisuelles &amp; Événementielles - Metho Services{% endblock %}
+
+{% block contenu %}
+<div class="vitrine">
+
+    {# --- Hero Section ----------------------------------------------------- #}
+    <section class="relative h-[819px] flex items-center overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <div class="absolute inset-0 bg-gradient-to-r from-primary/90 to-primary/40 z-10"></div>
+            <img class="w-full h-full object-cover"
+                 alt="Plateau de tournage à Abidjan : caméras et projecteurs installés à l'heure dorée."
+                 data-alt="A cinematic wide shot of a high-end film production set in Abidjan, Côte d'Ivoire. Professional cameras, lighting rigs, and crew members are visible against a backdrop of modern urban architecture during the golden hour. The lighting is warm and dramatic, reflecting a premium corporate aesthetic with deep emerald green and golden highlights, evoking excellence and professionalism in audiovisual services."
+                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuBFSUfVJ8t54NkisiM4IEwkHU9Wsh5IApKykpv2heJBnQy0Lrbk0vcN8ptFx0arRq8NGHFGeafMWTMIFcD5QFkqUF_yFFXDm_RlMJOX-jKZKC8Rz8ooVI8qcQuAW5jsJT7lCa7OnM5GcXxpKcq-auCEKjF0bPW8hoJYd75nPiAfN8ifP6wuiocEJB-fztn-lkh2ggufPgsI8SmUy6EiFdhBUhbVjWuR-F--agGYfou2BA7lulYC8xmT">
+        </div>
+        <div class="relative z-20 px-margin-mobile lg:px-margin-desktop max-w-7xl mx-auto w-full">
+            <div class="max-w-2xl">
+                <span class="inline-block bg-secondary-container text-on-secondary-container px-stack-md py-stack-sm rounded-full font-label-sm text-label-sm mb-stack-lg">PÔLE PRESTATIONS</span>
+                <h1 class="font-display-lg text-display-lg-mobile md:text-display-lg text-on-primary mb-stack-lg">L'excellence visuelle au service de vos émotions.</h1>
+                <p class="font-body-lg text-body-lg text-on-primary/90 mb-stack-lg">De la couverture de vos événements les plus prestigieux à la régie publicitaire d'envergure, nous transformons chaque instant en une oeuvre d'art technologique.</p>
+                <div class="flex flex-wrap gap-gutter">
+                    <a class="bg-white text-primary px-8 py-4 rounded-xl font-bold shadow-lg hover:translate-y-[-4px] transition-transform"
+                       href="#devis">Demander un devis personnalisé</a>
+                    {#
+                        « Voir notre Showreel » est laissé tel que la maquette le
+                        dessine : aucune vidéo de démonstration n'existe encore
+                        côté application, et en inventer l'adresse mènerait à une
+                        page introuvable. À brancher dès qu'elle sera disponible.
+                    #}
+                    <button class="flex items-center gap-base text-on-primary font-bold hover:underline" type="button">
+                        <span class="material-symbols-outlined">play_circle</span> Voir notre Showreel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# --- Services Grid (Bento Style) --------------------------------------- #}
+    <section class="py-[80px] px-margin-mobile lg:px-margin-desktop max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+            <div class="md:col-span-12 mb-stack-lg">
+                <h2 class="font-headline-md text-headline-md text-primary">Nos Expertises Sectorielles</h2>
+                <div class="h-1 w-20 bg-secondary mt-stack-sm"></div>
+            </div>
+
+            {# Card 1: Audiovisuel #}
+            <div class="md:col-span-8 group relative overflow-hidden rounded-xl bg-surface-container-low p-stack-lg border-t-4 border-primary reveal-on-scroll visible">
+                <div class="flex flex-col h-full">
+                    <div class="flex justify-between items-start mb-stack-lg">
+                        <span class="material-symbols-outlined text-primary text-4xl" data-weight="fill">movie</span>
+                        <span class="bg-primary/10 text-primary px-stack-md py-stack-sm rounded-full text-label-sm font-label-sm">POPULAIRE</span>
+                    </div>
+                    <h3 class="font-headline-md text-headline-md mb-stack-md">Couverture Photo &amp; Vidéo</h3>
+                    <p class="text-on-surface-variant mb-stack-lg max-w-md">Captation 4K/8K pour mariages de prestige, concerts internationaux et tournages publicitaires. Montage dynamique et post-production haute définition.</p>
+                    <ul class="space-y-stack-sm mb-stack-lg">
+                        <li class="flex items-center gap-base text-body-md"><span class="material-symbols-outlined text-primary text-sm">check_circle</span> Mariages &amp; Cérémonies</li>
+                        <li class="flex items-center gap-base text-body-md"><span class="material-symbols-outlined text-primary text-sm">check_circle</span> Aftermovies de Concerts</li>
+                        <li class="flex items-center gap-base text-body-md"><span class="material-symbols-outlined text-primary text-sm">check_circle</span> Reportages Institutionnels</li>
+                    </ul>
+                </div>
+            </div>
+
+            {# Card 2: Régie #}
+            <div class="md:col-span-4 group relative overflow-hidden rounded-xl bg-surface-container-low p-stack-lg border-t-4 border-secondary reveal-on-scroll visible">
+                <div class="flex flex-col h-full">
+                    <span class="material-symbols-outlined text-secondary text-4xl mb-stack-lg">ads_click</span>
+                    <h3 class="font-headline-md text-headline-md mb-stack-md">Régie Publicitaire</h3>
+                    <p class="text-on-surface-variant mb-stack-lg">Maximisez votre impact visuel. Placement stratégique et création de contenus percutants pour vos campagnes digitales et physiques.</p>
+                    <div class="mt-auto">
+                        {# La maquette laisse ce bouton sans destination ; le devis
+                           est le seul endroit où « en savoir plus » aboutit. #}
+                        <a class="text-secondary font-bold flex items-center gap-base hover:translate-x-2 transition-transform w-fit"
+                           href="#devis">
+                            En savoir plus <span class="material-symbols-outlined">arrow_forward</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {# Card 3: Événementiel #}
+            <div class="md:col-span-12 group relative overflow-hidden rounded-xl bg-surface-container-low p-stack-lg border-t-4 border-primary-fixed-dim reveal-on-scroll visible">
+                <div class="flex flex-col md:flex-row gap-gutter">
+                    <div class="md:w-1/2">
+                        <span class="material-symbols-outlined text-primary text-4xl mb-stack-lg">celebration</span>
+                        <h3 class="font-headline-md text-headline-md mb-stack-md">Organisation d'Événements</h3>
+                        <p class="text-on-surface-variant mb-stack-lg">Gestion de A à Z : logistique, technique, et coordination artistique pour vos soirées de gala, séminaires et lancements de produits.</p>
+                    </div>
+                    <div class="md:w-1/2 grid grid-cols-2 gap-stack-md">
+                        <div class="bg-white p-stack-md rounded-lg shadow-sm">
+                            <p class="font-bold text-primary">500+</p>
+                            <p class="text-label-sm font-label-sm">Événements Réalisés</p>
+                        </div>
+                        <div class="bg-white p-stack-md rounded-lg shadow-sm">
+                            <p class="font-bold text-primary">24/7</p>
+                            <p class="text-label-sm font-label-sm">Support Technique</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# --- Gallery Section (Asymmetric) -------------------------------------- #}
+    <section class="py-[80px] bg-inverse-surface text-on-primary">
+        <div class="px-margin-mobile lg:px-margin-desktop max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16">
+                <div>
+                    <h2 class="font-headline-md text-headline-md">Galerie de Réalisations</h2>
+                    <p class="text-outline-variant mt-stack-sm">L'immortalisation de vos plus grands moments.</p>
+                </div>
+                {#
+                    Les deux flèches de la maquette. La galerie est une grille
+                    fixe, non une bande défilante : elles n'ont rien à faire
+                    défiler. Conservées telles quelles, à brancher le jour où la
+                    galerie sera alimentée par de vraies réalisations.
+                #}
+                <div class="flex gap-stack-md mt-stack-lg md:mt-0">
+                    <button class="p-stack-md border border-outline-variant rounded-full hover:bg-primary transition-colors"
+                            type="button" aria-label="Réalisations précédentes">
+                        <span class="material-symbols-outlined">arrow_back</span>
+                    </button>
+                    <button class="p-stack-md border border-outline-variant rounded-full hover:bg-primary transition-colors"
+                            type="button" aria-label="Réalisations suivantes">
+                        <span class="material-symbols-outlined">arrow_forward</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 grid-rows-2 gap-gutter h-[800px]">
+                <div class="md:col-span-2 md:row-span-2 relative overflow-hidden rounded-xl group">
+                    <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                         alt="Mariés photographiés sous une voûte de fleurs tropicales, dans un jardin ivoirien."
+                         data-alt="A high-fashion wedding photography shot in a lush Ivorian garden. The bride and groom are captured in a tender moment under a canopy of tropical flowers. The lighting is ethereal and soft, using a high-key palette of whites, creams, and emerald greens. The composition is artistic and professional, reflecting a premium service level."
+                         loading="lazy"
+                         src="https://lh3.googleusercontent.com/aida-public/AB6AXuCsNtC7lRet1sSr5QKAyIMEfhqqKsO1InpddU6ww-EX4Yc8PQPP5jvAelGDX8ivhY_AaT-_rJo6H7sGA1F2NcqXnNmoYtvf63iLhO-UTPzcvQLrsZMx5iPrwYEuIxotj4h-H-POFonVTH3Oj2AaTziwDfKET_uJuGZ-7varz5zbZbC8Rm1SQ_TNcn0NcxMRGSRUIrwC6INXDYViAwQusZc6tMlY5bsBZ2pCZxRSuqXNvXndqC8yjrpL">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-stack-lg">
+                        <p class="font-bold">Mariage Royal - Cocody</p>
+                        <p class="text-sm opacity-80">Couverture Photo &amp; Vidéo Premium</p>
+                    </div>
+                </div>
+                <div class="md:col-span-2 md:row-span-1 relative overflow-hidden rounded-xl group">
+                    <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                         alt="Concert à Abidjan : projecteurs dorés et bleus au-dessus d'un public en contre-jour."
+                         data-alt="A dynamic shot of a large-scale music concert in Abidjan. Vibrant stage lights in shades of gold and deep blue pierce through a light haze. The crowd is shown in silhouette, cheering towards a high-energy performance. The photography captures the electricity and scale of the event with professional precision and vibrant colors."
+                         loading="lazy"
+                         src="https://lh3.googleusercontent.com/aida-public/AB6AXuAG5PKloRa_SX8hnWfviby2JfQ2_f-v_9vVqBzB-uGvlnUtr0FTE6zKYJn9qJiLhHMeKHJ7e5yd4wcYQ5M91dajsuOV_LZnsu3eot0CUnomZBww-Cl1R-tbtW_7gZHTcH7CkoGau1uZmXPSoVO59qD41LY_CCvJr47SctqYYKP8pq2wzM9-0_h7t2ITHHQspeZGvnjWSBx0H8k4-_FF6qdkdxc_x_nPPPVHkrJFh_2U0bVxfrN031Vc">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-stack-lg">
+                        <p class="font-bold">Festival Metho 2023</p>
+                        <p class="text-sm opacity-80">Régie Technique &amp; Aftermovie</p>
+                    </div>
+                </div>
+                <div class="md:col-span-1 md:row-span-1 relative overflow-hidden rounded-xl group">
+                    <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                         alt="Caméra de cinéma sur stabilisateur pendant un tournage publicitaire."
+                         data-alt="A professional film set during a commercial shoot. A high-end cinema camera on a gimbal is tracking a scene. The lighting is crisp and modern, featuring cool tones with warm accent lights. The scene communicates high-tech expertise and meticulous attention to detail in audiovisual production."
+                         loading="lazy"
+                         src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNCLUTODi_HoXOLxsr9l5jhGXlY-NR0ftGYqvfNDajXcz8msMfU5g20NppYiQfaJbr9tSiPDMFCCigLCUNvPRGdHSAFzH4Tn62pgyFvmMbryJlB90Xxu53DofU3EceGk0oBej4MS1qLW5PPnMpxXndXEl5cVF1iCVCtn-dOsJCftL_J7xCOwEr4AmEpPRxIzq4uHzqi1iKGvqMfljIU8HcoF37B59e6EnxC58FgY33KBQXSqAoEodN">
+                </div>
+                <div class="md:col-span-1 md:row-span-1 relative overflow-hidden rounded-xl group">
+                    <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                         alt="Dîner de gala : tables dressées sous un éclairage doré et mauve."
+                         data-alt="A sophisticated corporate gala dinner in a modern ballroom. Elegant table settings with crystal glassware and floral centerpieces are illuminated by soft, ambient purple and gold lighting. The mood is one of organized abundance and high-end hospitality, showcasing expert event planning."
+                         loading="lazy"
+                         src="https://lh3.googleusercontent.com/aida-public/AB6AXuD8gatdT2xeYLiBJ6va1AKAm5UEk4uUYfRVfvDbcEwS7Zge7fLaeGn9LrmohLXUqOl8ir1t_5NasGCrxQtca_Jl5tifjGHP-byFaIns0z9ZfK71deZYVacOuYI9qJRHmiYkL9CL4Pd7op2HjxuPKJE8JIb7xqVP3l9vv79z2e7HVZLSCM4TO29yJpx20pTPiax_zgErvcMxfwVlPsPDJ3NAk3Ln5O-S2AhMkYT6fIkvPujvKXH-Cs98">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# --- Quote Form Section ------------------------------------------------ #}
+    <section class="py-[120px] px-margin-mobile lg:px-margin-desktop bg-surface-bright overflow-hidden relative" id="devis">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-[80px] items-center relative z-10">
+            <div class="reveal-on-scroll visible">
+                <h2 class="font-display-lg text-display-lg-mobile md:text-display-lg text-primary mb-stack-lg">Donnez vie à votre projet.</h2>
+                <p class="font-body-lg text-body-lg text-on-surface-variant mb-stack-lg">Remplissez ce formulaire et recevez un devis détaillé sous 24h. Nos experts vous accompagnent pour une solution sur-mesure.</p>
+                <div class="space-y-stack-lg">
+                    <div class="flex gap-gutter items-start">
+                        <div class="bg-primary-container p-stack-md rounded-lg">
+                            <span class="material-symbols-outlined text-on-primary-container">speed</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold">Réponse Rapide</h4>
+                            <p class="text-body-md text-on-surface-variant">Devis estimatif envoyé en moins de 24 heures ouvrées.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-gutter items-start">
+                        <div class="bg-secondary-container p-stack-md rounded-lg">
+                            <span class="material-symbols-outlined text-on-secondary-container">verified</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold">Qualité Certifiée</h4>
+                            <p class="text-body-md text-on-surface-variant">Matériel de dernière génération et experts certifiés.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {# Carte de la maquette, garnie du formulaire réel — voir la note de tête. #}
+            <div class="glass-card p-stack-lg rounded-xl shadow-lg border border-white/40 reveal-on-scroll visible">
+                <h3 class="font-headline-md text-headline-md mb-stack-lg text-primary">Demande de Devis Express</h3>
+
+                {{ form_start(form, {attr: {class: 'space-y-stack-md champs-devis', novalidate: 'novalidate'}}) }}
+                    <div class="grid grid-cols-2 gap-stack-md">
+                        <div class="flex flex-col gap-base">{{ form_row(form.nom) }}</div>
+                        <div class="flex flex-col gap-base">{{ form_row(form.telephone) }}</div>
+                    </div>
+                    <div class="flex flex-col gap-base">{{ form_row(form.type) }}</div>
+                    {#
+                        Champ absent de la maquette, exigé par l'application :
+                        c'est la formule qui fige le tarif du devis.
+                    #}
+                    <div class="flex flex-col gap-base">{{ form_row(form.formule) }}</div>
+                    <div class="flex flex-col gap-base">{{ form_row(form.precisions) }}</div>
+
+                    {# Pièges anti-robots : invisibles, sans effet pour un visiteur. #}
+                    <div class="hidden" aria-hidden="true">{{ form_row(form.antispam.complement) }}</div>
+                    {{ form_widget(form.antispam.ouvertureLe) }}
+
+                    <button class="w-full bg-primary text-on-primary py-stack-lg rounded-xl font-bold hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-md"
+                            type="submit">
+                        Envoyer ma demande
+                    </button>
+                    <p class="text-xs text-on-surface-variant">
+                        Vos coordonnées ne servent qu'au traitement de votre demande.
+                        <a class="font-semibold text-primary hover:underline"
+                           href="{{ path('app_site_demande_prestation') }}">Formulaire détaillé</a>
+                        pour préciser une date, une durée ou un lieu.
+                    </p>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </section>
+
+</div>
 {% endblock %}

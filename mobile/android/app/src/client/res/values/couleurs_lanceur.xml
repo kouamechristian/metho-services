@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Fond de l'icone de Metho Services (clients).
+
+    Vert profond : la couleur primaire du theme, celle de l'ecran de
+    demarrage. L'icone et la premiere seconde de l'application se repondent.
+-->
+<resources>
+    <color name="fond_lanceur">#005344</color>
+</resources>

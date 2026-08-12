@@ -1,0 +1,97 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Entrée de journal n°{{ entree.id }}{% endblock %}
+
+{#
+    Rendu d'une valeur journalisée.
+
+    Une valeur absente, nulle ou vide ne sont pas la même chose : les
+    confondre ferait mentir le journal, dont c'est justement le rôle de dire
+    ce qui a changé et comment.
+#}
+{% macro valeur(donnees, champ) %}
+    {% if donnees is null or champ not in donnees|keys %}
+        <span class="text-outline">—</span>
+    {% elseif donnees[champ] is null %}
+        <span class="text-outline italic">null</span>
+    {% elseif donnees[champ] is same as(true) %}oui
+    {% elseif donnees[champ] is same as(false) %}non
+    {% elseif donnees[champ] is iterable %}
+        <code class="rounded bg-surface-container-high px-1.5 py-0.5 text-xs">{{ donnees[champ]|json_encode }}</code>
+    {% elseif donnees[champ] == '' %}
+        <span class="text-outline italic">(vide)</span>
+    {% else %}
+        {{ donnees[champ] }}
+    {% endif %}
+{% endmacro %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_audit_index'), 'Retour au journal') }}
+
+    <div class="mb-6">
+        <div class="flex flex-wrap items-center gap-3">
+            <h2 class="font-headline text-2xl font-bold text-on-surface">
+                {{ entree.action.libelle }} — {{ entree.entiteLibelle }}
+                {% if entree.entiteId %}
+                    <span class="font-normal text-on-surface-variant">#{{ entree.entiteId }}</span>
+                {% endif %}
+            </h2>
+            {{ ui.badge_statut(entree.action.libelle, entree.action.couleur) }}
+        </div>
+        <p class="mt-1 text-sm text-on-surface-variant">
+            {{ entree.entiteDescription ?? 'Objet sans description' }}
+        </p>
+    </div>
+
+    <div class="mb-6 max-w-2xl">
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Contexte</h3>
+            {{ ui.fiche([
+                {libelle: 'Horodatage', valeur: entree.horodatage|date('d/m/Y à H:i:s')},
+                {libelle: 'Auteur', valeur: entree.auteur},
+                {libelle: 'E-mail', valeur: entree.utilisateurEmail
+                    ? entree.utilisateurEmail|e
+                    : '<span class="text-outline">—</span>', html: true},
+                {libelle: 'Action', valeur: ui.badge_statut(entree.action.libelle, entree.action.couleur),
+                 html: true},
+                {libelle: 'Adresse IP', valeur: entree.adresseIp
+                    ? entree.adresseIp|e
+                    : '<span class="text-outline">—</span>', html: true},
+                {libelle: 'Classe', valeur: '<code class="rounded bg-surface-container-high px-1.5 py-0.5 text-xs">'
+                    ~ entree.entiteClasse|e ~ '</code>', html: true}
+            ]) }}
+        </section>
+    </div>
+
+    <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Données</h3>
+
+    {% if entree.champsConcernes is empty %}
+        <p class="text-sm text-on-surface-variant">Aucune donnée enregistrée pour cette entrée.</p>
+    {% else %}
+        {{ ui.debut_tableau() }}
+            {{ ui.entetes(['Champ', 'Avant', 'Après']) }}
+            {# Sur une modification, seuls les champs modifiés sont enregistrés :
+               toutes les lignes sont donc des changements — y compris les champs
+               masqués, dont les deux valeurs sont identiques à l'affichage. #}
+            <tbody class="divide-y divide-outline-variant">
+                {% for champ in entree.champsConcernes %}
+                    <tr class="transition-colors hover:bg-surface-container-low">
+                        <th scope="row" class="px-4 py-3 text-left font-semibold">{{ champ }}</th>
+                        {# Le barré ne vaut que pour une modification : sur une création,
+                           il n'y a pas d'ancienne valeur à raturer. #}
+                        <td class="px-4 py-3 text-on-surface-variant
+                                   {{ entree.action.value == 'modification' ? 'line-through decoration-outline-variant' : '' }}">
+                            {{ _self.valeur(entree.donneesAvant, champ) }}
+                        </td>
+                        <td class="px-4 py-3 font-medium">
+                            {{ _self.valeur(entree.donneesApres, champ) }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        {{ ui.fin_tableau(
+            'Le journal est en lecture seule : aucune entrée ne peut être modifiée ni supprimée depuis l\'application.'
+        ) }}
+    {% endif %}
+{% endblock %}

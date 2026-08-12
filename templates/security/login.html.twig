@@ -1,0 +1,111 @@
+{% extends 'base.html.twig' %}
+{% import '_google.html.twig' as google_ui %}
+
+{% block title %}Connexion — Metho Services{% endblock %}
+
+{% block stylesheets %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
+{% endblock %}
+
+{% block page %}
+    <div class="flex min-h-screen items-center justify-center bg-surface px-4 py-10">
+        <div class="w-full max-w-md">
+            <div class="mb-6 flex items-center justify-center gap-3">
+                <span class="flex h-12 w-12 items-center justify-center rounded-md bg-primary text-on-primary">
+                    <span class="material-symbols-outlined">hub</span>
+                </span>
+                <div>
+                    <p class="font-headline text-lg font-bold text-primary">Metho Services</p>
+                    {#
+                        Le sous-titre disait « Back office ». Il était juste
+                        tant que ce formulaire n'accueillait que le personnel ;
+                        depuis que les clients créent leur compte en ligne, il
+                        annonce à la moitié des arrivants qu'ils se sont
+                        trompés de porte. C'est RedirectionApresConnexion qui
+                        oriente chacun, et le titre doit dire la même chose.
+                    #}
+                    <p class="text-xs text-on-surface-variant">Connexion à votre espace</p>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-xl p-6 sm:p-8">
+                <h1 class="font-headline text-xl font-bold text-on-surface">Connexion</h1>
+                <p class="mt-1 text-sm text-on-surface-variant">
+                    Clients et personnel de l'agence : vous êtes orienté vers votre espace
+                    après connexion.
+                </p>
+
+                {% if error %}
+                    <div class="mt-4 flex items-start gap-3 rounded-md border border-error/30 bg-error-container
+                                px-4 py-3 text-sm text-on-error-container" role="alert">
+                        <span class="material-symbols-outlined text-[20px]">error</span>
+                        <span>{{ error.messageKey|trans(error.messageData, 'security') }}</span>
+                    </div>
+                {% endif %}
+
+                {#
+                    Le bouton Google vient en premier : c'est le chemin le plus
+                    court, et l'ordre inverse ferait chercher sous le
+                    formulaire ce qui évite de le remplir.
+                #}
+                <div class="mt-6">
+                    {{ google_ui.bouton(google.estConfiguree, 'Continuer avec Google') }}
+                </div>
+                {{ google_ui.separateur(google.estConfiguree) }}
+
+                <form method="post" action="{{ path('app_connexion') }}"
+                      class="{{ google.estConfiguree ? '' : 'mt-6 ' }}space-y-4">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                    <div>
+                        <label for="inputEmail" class="mb-1 block text-sm font-semibold text-on-surface">
+                            Adresse e-mail
+                        </label>
+                        <input type="email" id="inputEmail" name="email" value="{{ last_email }}"
+                               autocomplete="email" required autofocus
+                               class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest
+                                      px-3 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    </div>
+
+                    <div>
+                        <label for="inputPassword" class="mb-1 block text-sm font-semibold text-on-surface">
+                            Mot de passe
+                        </label>
+                        <input type="password" id="inputPassword" name="password"
+                               autocomplete="current-password" required
+                               class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest
+                                      px-3 py-2.5 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    </div>
+
+                    <button type="submit"
+                            class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5
+                                   text-sm font-semibold text-on-primary transition hover:brightness-110">
+                        <span class="material-symbols-outlined text-[18px]">login</span>
+                        Se connecter
+                    </button>
+                </form>
+
+                {#
+                    L'inscription ne s'adresse qu'aux clients : les comptes du
+                    personnel se créent depuis le back office, et de là
+                    seulement (voir App\Service\InscriptionClient).
+                #}
+                <p class="mt-6 border-t border-outline-variant pt-5 text-center text-sm text-on-surface-variant">
+                    Pas encore de compte client&nbsp;?
+                    <a class="font-semibold text-primary hover:underline" href="{{ path('app_site_inscription') }}">
+                        Créez-le en une minute
+                    </a>
+                </p>
+            </div>
+
+            <p class="mt-6 text-center text-xs text-on-surface-variant">
+                <a class="hover:text-primary" href="{{ path('app_home') }}">← Retour au site</a>
+            </p>
+        </div>
+    </div>
+{% endblock %}

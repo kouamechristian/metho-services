@@ -1,0 +1,85 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}{{ titre }} — Metho Services{% endblock %}
+
+{% block contenu %}
+    <section class="py-16 sm:py-24">
+        <div class="mx-auto max-w-2xl px-4 sm:px-6">
+            <div class="rounded-2xl border-t-4 border-{{ pole }} bg-surface-container-lowest p-8 text-center shadow-sm">
+                <span class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full
+                             bg-{{ pole }}/10 text-{{ pole }}">
+                    <span class="material-symbols-outlined text-[32px]">check_circle</span>
+                </span>
+
+                <h1 class="font-headline text-2xl font-bold text-on-surface sm:text-3xl">{{ titre }}</h1>
+                <p class="mt-2 text-sm font-semibold text-{{ pole }}">{{ reference }}</p>
+                <p class="mt-4 text-on-surface-variant">{{ message }}</p>
+
+                {% if details is defined and details %}
+                    <dl class="mt-8 divide-y divide-outline-variant border-y border-outline-variant text-left text-sm">
+                        {% for detail in details %}
+                            <div class="flex items-baseline justify-between gap-4 py-3">
+                                <dt class="text-on-surface-variant">{{ detail.libelle }}</dt>
+                                <dd class="text-right font-semibold text-on-surface">{{ detail.valeur }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+
+                {% if rappel is defined and rappel %}
+                    <p class="mt-6 rounded-lg bg-surface-container-low px-4 py-3 text-left text-sm text-on-surface-variant">
+                        {{ rappel }}
+                    </p>
+                {% endif %}
+
+                <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                    <a href="{{ path('app_home') }}"
+                       class="inline-flex items-center justify-center gap-2 rounded-xl bg-{{ pole }} px-6 py-3
+                              text-sm font-bold text-white transition hover:brightness-110">
+                        Retour à l'accueil
+                    </a>
+                    {% if app.user %}
+                        <a href="{{ path('app_espace_client') }}"
+                           class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-outline-variant
+                                  px-6 py-3 text-sm font-bold text-on-surface transition hover:bg-surface-container-high">
+                            Suivre dans mon espace
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if not app.user %}
+                <div class="mt-6 rounded-xl border border-outline-variant bg-surface-container-low p-5 text-sm">
+                    <p class="font-semibold text-on-surface">Suivre vos demandes en ligne</p>
+                    <p class="mt-1 text-on-surface-variant">
+                        Un compte client vous permet de retrouver l'historique de vos dossiers, vos
+                        factures et ce qu'il vous reste à régler. Il est facultatif : vous pouvez
+                        commander sans.
+                    </p>
+                    <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <a href="{{ path('app_site_inscription') }}"
+                           class="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
+                            Créer mon compte <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                        </a>
+                        <a href="{{ path('app_connexion') }}"
+                           class="inline-flex items-center gap-1.5 text-on-surface-variant hover:text-primary hover:underline">
+                            J'en ai déjà un
+                        </a>
+                    </div>
+                    {#
+                        Le compte créé maintenant ne ramènera pas la demande
+                        qui vient d'être déposée : elle est rattachée à une
+                        fiche née du numéro de téléphone, et un numéro ne
+                        prouve l'identité de personne (voir
+                        App\Controller\Site\InscriptionController). D'où la
+                        référence, qui reste le moyen de retrouver ce dossier.
+                    #}
+                    <p class="mt-2 text-xs text-on-surface-variant">
+                        Notez la référence ci-dessus : elle nous suffit à retrouver votre dossier par
+                        téléphone, y compris pour le rattacher à votre nouveau compte.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

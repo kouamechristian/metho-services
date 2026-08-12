@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Fond de l'icone de Metho Collecteur (agents).
+
+    Orange brule : la couleur secondaire du theme. Elle se distingue du vert
+    client d'un coup d'oeil, y compris de loin et en plein soleil — c'est la
+    condition pour qu'un agent qui a les deux applications ouvre la bonne sans
+    lire les libelles.
+-->
+<resources>
+    <color name="fond_lanceur">#9D4400</color>
+</resources>

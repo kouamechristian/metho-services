@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Trafic en clair, autorisé pour le développement UNIQUEMENT.
+
+    Ce fichier vit dans `src/debug` : il n'entre que dans les variantes de
+    débogage. Une compilation `release` ne le voit pas et reste soumise au
+    défaut d'Android, qui refuse le HTTP en clair depuis l'API 28.
+
+    C'est ce qui distingue « je développe contre XAMPP sur le réseau local »
+    de « mon application de production envoie des jetons en clair ». Poser
+    `usesCleartextTraffic="true"` dans le manifeste principal aurait effacé
+    cette distinction — et personne ne s'en serait aperçu avant la mise en
+    ligne.
+
+    Les adresses ci-dessous couvrent les cas courants ; ajoutez la vôtre si
+    votre poste porte une autre IP.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Poste de développement sur le Wi-Fi local. -->
+        <domain includeSubdomains="false">192.168.1.73</domain>
+
+        <!-- Le poste vu depuis l'émulateur Android, si jamais il sert. -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+
+        <!-- Redirection de port ADB : `adb reverse tcp:8000 tcp:8000`. -->
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

@@ -1,0 +1,250 @@
+{#
+    Suivi d'une commande Marché, côté client.
+
+    Reprise de la maquette `suivi_de_ma_commande_marche.html` : disposition
+    en bento, frise d'avancement, carte du collecteur, bilan budgétaire,
+    liste de courses et galerie de preuves.
+
+    ─────────────────────────────────────────────────────────────────────────
+     CE QUI S'ÉCARTE DE LA MAQUETTE, ET POURQUOI
+
+     • **Quatre étapes de frise, non trois.** « En livraison » est le seul
+       statut qui réponde à la question que le client se pose — c'est parti.
+       Le regroupement des sept statuts internes vit dans
+       App\Enum\StatutCommandeMarche, pas ici.
+
+     • **Pas de tableau produit / quantité / prix unitaire.** La maquette en
+       prévoit un ; le modèle ne le porte pas. La liste de courses est un
+       texte libre (c'est ce que le client dépose), et les dépenses sont une
+       suite de lignes « libellé + montant » saisies par le collecteur. On
+       affiche donc les deux, séparément et pour ce qu'ils sont, plutôt qu'un
+       tableau dont trois colonnes sur quatre seraient vides.
+
+     • **Pas de bouton « Chat ».** Aucune messagerie n'existe dans
+       l'application ; un bouton qui ne mène nulle part vaut moins que pas de
+       bouton.
+
+     • **Pas de numéro du collecteur.** La maquette prévoit « Appeler ». Le
+       modèle ne porte pas de numéro d'agent distinct de celui de son compte,
+       et publier le téléphone personnel d'un collaborateur à chaque client
+       est une décision qui ne se prend pas dans un gabarit. C'est l'agence
+       qui appelle, comme l'annonce déjà la confirmation de commande.
+    ─────────────────────────────────────────────────────────────────────────
+#}
+{% extends 'site/base.html.twig' %}
+{% import '_frise_commande.html.twig' as frise %}
+{% import '_articles_commande.html.twig' as articles %}
+
+{% block title %}Commande n°{{ commande.id }} — Metho Services{% endblock %}
+
+{% set annulee = commande.statut.rangDeSuivi is null %}
+
+{% block contenu %}
+    <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+        <a href="{{ path('app_espace_client') }}"
+           class="mb-5 inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span> Retour à mon espace
+        </a>
+
+        {# --- Titre et statut ------------------------------------------- #}
+        <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+                <h1 class="font-headline text-2xl font-bold text-pole-marche">Commande n° {{ commande.id }}</h1>
+                <p class="mt-1 text-sm text-on-surface-variant">
+                    Déposée le {{ commande.dateCommande|date('d/m/Y') }}
+                    {% if commande.lieuLivraison %} · Livraison à {{ commande.lieuLivraison }}{% endif %}
+                </p>
+            </div>
+            <span class="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold
+                         {{ annulee ? 'bg-error-container text-on-error-container'
+                                    : 'bg-pole-marche/10 text-pole-marche' }}">
+                <span class="material-symbols-outlined text-[16px]">
+                    {{- annulee ? 'cancel' : 'sync' -}}
+                </span>
+                {{ commande.statut.libelle }}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-12">
+
+            {# --- Frise d'avancement ------------------------------------ #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-6 md:col-span-8">
+                <h2 class="mb-6 flex items-center gap-2 font-headline text-lg font-bold text-pole-marche">
+                    <span class="material-symbols-outlined">analytics</span> Suivi d'avancement
+                </h2>
+
+                {% if annulee %}
+                    {{ frise.annulee('Cette commande a été annulée. Aucun montant ne reste dû, et le budget
+                                      confié vous est restitué en intégralité.') }}
+                {% else %}
+                    {{ frise.avancement(etapes, commande.statut.rangDeSuivi, 'pole-marche') }}
+                {% endif %}
+            </section>
+
+            {# --- Le collecteur ----------------------------------------- #}
+            <section class="rounded-2xl bg-pole-marche/10 p-6 md:col-span-4">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-marche">Votre collecteur</h2>
+
+                {% if commande.agentCollecteur %}
+                    {% set nom = commande.agentCollecteur.nomComplet %}
+                    <div class="flex items-center gap-4">
+                        {# Pas de photo dans le modèle : les initiales en tiennent lieu. #}
+                        <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full
+                                     bg-pole-marche text-lg font-bold text-white">
+                            {{ nom|split(' ')|map(m => m|first)|join('')|slice(0, 2)|upper }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate font-bold text-on-surface">{{ nom }}</p>
+                            <p class="text-xs text-on-surface-variant">Agent collecteur</p>
+                        </div>
+                    </div>
+                    <p class="mt-4 text-sm text-on-surface-variant">
+                        Il vous appelle au {{ commande.telephone }} pour confirmer la liste
+                        et convenir du passage.
+                    </p>
+                {% else %}
+                    <p class="text-sm text-on-surface-variant">
+                        Aucun collecteur n'est encore affecté. Vous serez appelé au
+                        {{ commande.telephone }} dès qu'il le sera.
+                    </p>
+                {% endif %}
+            </section>
+
+            {# --- Budget ------------------------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-high p-6 md:col-span-4">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-marche">Budget et règlement</h2>
+                <dl class="space-y-3 text-sm">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-on-surface-variant">Budget confié</dt>
+                        <dd class="font-bold">{{ bilan.budgetConfie|number_format(0, ',', ' ') }} F</dd>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-on-surface-variant">Dépenses justifiées</dt>
+                        <dd class="font-bold text-pole-marche">{{ bilan.totalDepenses|number_format(0, ',', ' ') }} F</dd>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-on-surface-variant">Frais de service</dt>
+                        <dd>{{ bilan.fraisService|number_format(0, ',', ' ') }} F</dd>
+                    </div>
+
+                    <div class="flex items-baseline justify-between gap-3 rounded-lg
+                                {{ bilan.budgetDepasse ? 'bg-error-container text-on-error-container'
+                                                       : 'bg-secondary-container text-on-secondary-container' }} p-3">
+                        <dt class="font-bold">
+                            {{ bilan.budgetDepasse ? 'Complément à régler' : 'Monnaie à vous rendre' }}
+                        </dt>
+                        <dd class="font-headline text-lg font-bold">
+                            {{ (bilan.budgetDepasse ? bilan.depassement : bilan.monnaieARendre)|number_format(0, ',', ' ') }} F
+                        </dd>
+                    </div>
+                </dl>
+                <p class="mt-4 text-xs text-on-surface-variant">
+                    Le budget confié reste votre argent : il est dépensé sur justificatifs, et le
+                    reliquat vous est rendu à la livraison. Seuls les frais de service nous rémunèrent.
+                </p>
+            </section>
+
+            {# --- La liste de courses ------------------------------------ #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 md:col-span-8">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-marche">Votre liste de courses</h2>
+
+                {% if commande.articles is not empty %}
+                    {{ articles.tableau(commande.articles, estimation) }}
+
+                    {#
+                        Le texte d'origine reste consultable : c'est la demande
+                        du client, mot pour mot, et le tableau n'en est que la
+                        transcription de travail.
+                    #}
+                    <details class="mt-5">
+                        <summary class="cursor-pointer text-sm font-semibold text-on-surface-variant hover:text-primary">
+                            Voir la liste telle que vous l'avez écrite
+                        </summary>
+                        <pre class="mt-3 whitespace-pre-wrap rounded-lg bg-surface-container-low p-4
+                                    font-body text-sm text-on-surface">{{ commande.listeCourses }}</pre>
+                    </details>
+                {% else %}
+                    <pre class="whitespace-pre-wrap font-body text-sm text-on-surface">{{ commande.listeCourses }}</pre>
+                    <p class="mt-4 text-xs text-on-surface-variant">
+                        Votre liste sera détaillée ligne par ligne dès que nous l'aurons préparée.
+                    </p>
+                {% endif %}
+            </section>
+
+            {# --- Dépenses et preuves ------------------------------------ #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-6 md:col-span-12">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-marche">
+                    Dépenses et justificatifs
+                </h2>
+
+                {% if commande.depenses is empty %}
+                    <p class="text-sm text-on-surface-variant">
+                        Aucune dépense n'a encore été enregistrée. Elles apparaîtront ici au fur et à
+                        mesure des achats, avec la photo du reçu correspondant.
+                    </p>
+                {% else %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-outline-variant text-xs uppercase tracking-wider
+                                           text-on-surface-variant">
+                                    <th class="pb-3 font-semibold">Dépense</th>
+                                    <th class="pb-3 font-semibold text-right">Montant</th>
+                                    <th class="pb-3 font-semibold text-right">Reçu</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline-variant">
+                                {% for depense in commande.depenses %}
+                                    <tr>
+                                        <td class="py-3 font-semibold text-on-surface">{{ depense.libelle }}</td>
+                                        <td class="py-3 text-right font-bold text-pole-marche">
+                                            {{ depense.montant|number_format(0, ',', ' ') }} F
+                                        </td>
+                                        <td class="py-3 text-right">
+                                            {% if depense.justificatif %}
+                                                <a href="{{ path('app_espace_client_justificatif', {id: depense.id}) }}"
+                                                   target="_blank" rel="noopener"
+                                                   class="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                                                    <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+                                                    Voir
+                                                </a>
+                                            {% else %}
+                                                <span class="text-xs text-on-surface-variant">en attente</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {# --- Galerie de preuves ------------------------------ #}
+                    {% set avecRecu = commande.depenses|filter(d => d.justificatif) %}
+                    {% if avecRecu|length %}
+                        <h3 class="mb-3 mt-8 font-headline text-base font-bold text-on-surface">
+                            Galerie de preuves
+                        </h3>
+                        <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+                            {% for depense in avecRecu %}
+                                <a href="{{ path('app_espace_client_justificatif', {id: depense.id}) }}"
+                                   target="_blank" rel="noopener"
+                                   class="group relative block aspect-square overflow-hidden rounded-lg
+                                          border border-outline-variant">
+                                    <img src="{{ path('app_espace_client_justificatif', {id: depense.id}) }}"
+                                         alt="Reçu — {{ depense.libelle }}" loading="lazy"
+                                         class="h-full w-full object-cover transition-transform group-hover:scale-105">
+                                    <span class="absolute inset-x-0 bottom-0 bg-pole-marche/85 px-2 py-1
+                                                 text-[10px] font-bold text-white opacity-0
+                                                 transition-opacity group-hover:opacity-100">
+                                        {{ depense.libelle }}
+                                    </span>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </section>
+        </div>
+    </section>
+{% endblock %}

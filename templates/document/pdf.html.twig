@@ -1,0 +1,311 @@
+{#
+    Gabarit du devis et de la facture.
+
+    Contraintes assumées : Dompdf ne gère qu'un sous-ensemble de CSS. La mise
+    en page repose donc sur des tableaux et des styles en ligne, sans grille
+    ni flexbox. C'est moins élégant à lire qu'un gabarit moderne, mais c'est ce
+    qui sort juste à l'impression.
+
+    Toutes les données proviennent du document lui-même, jamais du dossier
+    rattaché : un document réédité dans deux ans doit sortir à l'identique.
+#}
+{% set couleur = societe.couleur|default('#2f6fbb') %}
+{% set estFacture = document.type.value == 'facture' %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>{{ document.type.libelle }} {{ document.numero }}</title>
+    <style>
+        @page { margin: 18mm 15mm 22mm 15mm; }
+
+        body {
+            font-family: "DejaVu Sans", sans-serif;
+            font-size: 9.5pt;
+            color: #1d2733;
+            line-height: 1.45;
+            margin: 0;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        td, th { vertical-align: top; }
+
+        .entete { border-bottom: 2.5pt solid {{ couleur }}; padding-bottom: 8pt; margin-bottom: 14pt; }
+        .marque { font-size: 19pt; font-weight: bold; color: {{ couleur }}; letter-spacing: .3pt; }
+        .activite { font-size: 8pt; color: #61707f; }
+        .coordonnees { font-size: 7.8pt; color: #45525f; line-height: 1.5; }
+
+        .titre-doc {
+            font-size: 15pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1.2pt;
+            color: {{ couleur }};
+            text-align: right;
+        }
+        .numero { font-size: 12.5pt; font-weight: bold; text-align: right; }
+        .dates { font-size: 8.2pt; color: #45525f; text-align: right; }
+
+        .bloc-client {
+            border: .8pt solid #d7dee6;
+            border-left: 3pt solid {{ couleur }};
+            padding: 7pt 9pt;
+            background: #f7f9fc;
+        }
+        .etiquette {
+            font-size: 7pt;
+            text-transform: uppercase;
+            letter-spacing: .8pt;
+            color: #61707f;
+            margin-bottom: 2pt;
+        }
+        .client-nom { font-size: 11pt; font-weight: bold; }
+
+        .objet { margin: 12pt 0 8pt; font-size: 9.5pt; }
+        .objet strong { color: {{ couleur }}; }
+
+        table.lignes { margin-top: 4pt; }
+        table.lignes th {
+            background: {{ couleur }};
+            color: #fff;
+            font-size: 7.6pt;
+            text-transform: uppercase;
+            letter-spacing: .6pt;
+            padding: 5pt 6pt;
+            text-align: left;
+        }
+        table.lignes td { padding: 6pt; border-bottom: .5pt solid #e2e8ef; }
+        table.lignes tr.informative td { color: #61707f; font-style: italic; background: #fbfcfe; }
+        .detail { font-size: 7.8pt; color: #61707f; }
+        .droite { text-align: right; }
+        .centre { text-align: center; }
+        .nombre { text-align: right; white-space: nowrap; }
+        .exonere { font-size: 7.2pt; color: #61707f; }
+
+        table.totaux { width: 47%; margin-top: 10pt; }
+        table.totaux td { padding: 3.5pt 6pt; }
+        table.totaux tr.net td {
+            background: {{ couleur }};
+            color: #fff;
+            font-weight: bold;
+            font-size: 11pt;
+        }
+        table.totaux tr.intermediaire td { border-bottom: .5pt solid #e2e8ef; }
+
+        .encart {
+            margin-top: 12pt;
+            border: .8pt solid #d7dee6;
+            background: #f7f9fc;
+            padding: 7pt 9pt;
+            font-size: 8.2pt;
+        }
+        .encart .etiquette { margin-bottom: 3pt; }
+
+        .mentions { margin-top: 14pt; font-size: 7.6pt; color: #45525f; line-height: 1.5; }
+        .mentions h4 {
+            font-size: 7.6pt;
+            text-transform: uppercase;
+            letter-spacing: .7pt;
+            color: {{ couleur }};
+            margin: 0 0 3pt;
+        }
+        .legales {
+            margin-top: 8pt;
+            border-top: .5pt solid #d7dee6;
+            padding-top: 5pt;
+            font-size: 7pt;
+            color: #61707f;
+        }
+        .signature { margin-top: 16pt; }
+        .cadre-signature {
+            border: .8pt solid #d7dee6;
+            height: 52pt;
+            padding: 5pt 7pt;
+            font-size: 7.6pt;
+            color: #61707f;
+        }
+    </style>
+</head>
+<body>
+
+{# ---------------------------------------------------------------- En-tête #}
+<table class="entete">
+    <tr>
+        <td style="width: 55%;">
+            <div class="marque">{{ societe.nom }}</div>
+            {% if societe.forme %}<div class="activite">{{ societe.forme }}{% if societe.capital %} au capital de {{ societe.capital }}{% endif %}</div>{% endif %}
+            <div class="activite">{{ societe.activite }}</div>
+            <div class="coordonnees" style="margin-top: 5pt;">
+                {% if societe.adresse %}{{ societe.adresse }}<br>{% endif %}
+                {% if societe.telephone %}Tél. {{ societe.telephone }}{% endif %}
+                {% if societe.telephone and societe.email %} · {% endif %}
+                {% if societe.email %}{{ societe.email }}{% endif %}
+            </div>
+        </td>
+        <td style="width: 45%;">
+            <div class="titre-doc">{{ document.type.libelle }}</div>
+            <div class="numero">{{ document.numero }}</div>
+            <div class="dates" style="margin-top: 4pt;">
+                Émis le {{ document.dateEmission|date('d/m/Y') }}<br>
+                {{ document.type.libelleDelai }} : {{ document.dateEcheance|date('d/m/Y') }}
+            </div>
+        </td>
+    </tr>
+</table>
+
+{# ----------------------------------------------------------------- Client #}
+<table>
+    <tr>
+        <td style="width: 52%;">&nbsp;</td>
+        <td style="width: 48%;">
+            <div class="bloc-client">
+                <div class="etiquette">{{ estFacture ? 'Facturé à' : 'Destinataire' }}</div>
+                <div class="client-nom">{{ document.clientNom }}</div>
+                <div class="coordonnees">
+                    {% if document.clientAdresse %}{{ document.clientAdresse }}<br>{% endif %}
+                    {% if document.clientTelephone %}Tél. {{ document.clientTelephone }}<br>{% endif %}
+                    {% if document.clientEmail %}{{ document.clientEmail }}{% endif %}
+                </div>
+            </div>
+        </td>
+    </tr>
+</table>
+
+<p class="objet"><strong>Objet :</strong> {{ document.objet }} — pôle {{ document.pole.libelle }}</p>
+
+{# ----------------------------------------------------------------- Lignes #}
+<table class="lignes">
+    <thead>
+        <tr>
+            <th style="width: 52%;">Désignation</th>
+            <th class="centre" style="width: 9%;">Qté</th>
+            <th class="droite" style="width: 19%;">P.U. (FCFA)</th>
+            <th class="droite" style="width: 20%;">Montant (FCFA)</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for ligne in lignes %}
+            <tr class="{{ ligne.informative ? 'informative' : '' }}">
+                <td>
+                    {{ ligne.designation }}
+                    {% if ligne.detail %}<div class="detail">{{ ligne.detail }}</div>{% endif %}
+                    {% if not ligne.taxable and not ligne.informative and document.estSoumisALaTva %}
+                        <div class="exonere">Hors champ de la TVA — somme n'appartenant pas à l'agence.</div>
+                    {% endif %}
+                </td>
+                <td class="centre">{{ ligne.quantiteLisible }}</td>
+                <td class="nombre">{{ ligne.prixUnitaire|number_format(0, ',', ' ') }}</td>
+                <td class="nombre">
+                    {% if ligne.informative %}
+                        ({{ ligne.prixUnitaire|number_format(0, ',', ' ') }})
+                    {% else %}
+                        {{ ligne.total|number_format(0, ',', ' ') }}
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="4">Aucune ligne.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if lignes|filter(l => l.informative)|length %}
+    <p class="detail" style="margin-top: 4pt;">
+        Les montants entre parenthèses sont donnés pour information : ils n'entrent pas dans le
+        total à payer.
+    </p>
+{% endif %}
+
+{# ----------------------------------------------------------------- Totaux #}
+<table>
+    <tr>
+        <td style="width: 53%;">&nbsp;</td>
+        <td>
+            <table class="totaux">
+                <tr class="intermediaire">
+                    <td>Total {{ document.estSoumisALaTva ? 'HT' : '' }}</td>
+                    <td class="nombre">{{ document.totalHt|number_format(0, ',', ' ') }}</td>
+                </tr>
+                {% if document.estSoumisALaTva %}
+                    <tr class="intermediaire">
+                        <td>TVA {{ document.tauxTva }} %</td>
+                        <td class="nombre">{{ document.totalTva|number_format(0, ',', ' ') }}</td>
+                    </tr>
+                {% endif %}
+                {% if document.totalNonTaxable %}
+                    <tr class="intermediaire">
+                        <td>Sommes hors taxe</td>
+                        <td class="nombre">{{ document.totalNonTaxable|number_format(0, ',', ' ') }}</td>
+                    </tr>
+                {% endif %}
+                <tr class="net">
+                    <td>{{ estFacture ? 'Net à payer' : 'Total' }}</td>
+                    <td class="nombre">{{ document.totalTtc|number_format(0, ',', ' ') }}</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+{% if document.mentions %}
+    <div class="encart">
+        <div class="etiquette">{{ document.pole.value == 'marche' ? 'Reddition des comptes' : 'Conditions particulières' }}</div>
+        {{ document.mentions }}
+    </div>
+{% endif %}
+
+{# -------------------------------------------------------------- Mentions #}
+<div class="mentions">
+    <h4>Conditions</h4>
+    {% if estFacture %}
+        Facture payable au plus tard le {{ document.dateEcheance|date('d/m/Y') }}.
+        Tout retard de paiement donne lieu à des pénalités exigibles sans mise en demeure préalable,
+        au taux d'intérêt légal en vigueur.
+        {% if societe.banque %}<br>Règlement par virement : {{ societe.banque }}.{% endif %}
+        Espèces, Wave, Orange Money et MTN MoMo également acceptés.
+    {% else %}
+        Devis valable jusqu'au {{ document.dateEcheance|date('d/m/Y') }}.
+        Il ne devient définitif qu'après acceptation écrite du client.
+        Les prix sont fermes pendant la durée de validité.
+    {% endif %}
+
+    {% if not document.estSoumisALaTva %}
+        <br><strong>TVA non applicable</strong> — l'entreprise ne relève pas d'un régime d'imposition
+        à la TVA.
+    {% endif %}
+
+    <div class="legales">
+        {{ societe.nom }}{% if societe.forme %} — {{ societe.forme }}{% endif %}{% if societe.capital %}, capital {{ societe.capital }}{% endif %}.
+        {% if societe.rccm %}RCCM : {{ societe.rccm }}.{% endif %}
+        {% if societe.compte_contribuable %} Compte contribuable : {{ societe.compte_contribuable }}.{% endif %}
+        {% if societe.regime_fiscal %} Régime d'imposition : {{ societe.regime_fiscal }}.{% endif %}
+        {% if societe.adresse %} Siège : {{ societe.adresse }}.{% endif %}
+        {% if not (societe.rccm and societe.compte_contribuable) %}
+            <br><em>Mentions légales incomplètes : renseignez le RCCM et le compte contribuable
+            avant toute émission (voir docs/documents.md).</em>
+        {% endif %}
+    </div>
+</div>
+
+{% if not estFacture %}
+    <table class="signature">
+        <tr>
+            <td style="width: 48%;">
+                <div class="cadre-signature">
+                    Bon pour accord — le client<br>
+                    <span style="font-size: 7pt;">Nom, date et signature</span>
+                </div>
+            </td>
+            <td style="width: 4%;">&nbsp;</td>
+            <td style="width: 48%;">
+                <div class="cadre-signature">
+                    Pour {{ societe.nom }}<br>
+                    <span style="font-size: 7pt;">Nom, date et signature</span>
+                </div>
+            </td>
+        </tr>
+    </table>
+{% endif %}
+
+</body>
+</html>

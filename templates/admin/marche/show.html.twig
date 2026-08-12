@@ -1,0 +1,296 @@
+{#
+    Fiche d'une commande Marché.
+
+    Reprise de la maquette `detail-commande-marche.html` : disposition en
+    bento, l'exécution à gauche (liste, dépenses, documents) et l'état à
+    droite (avancement, budget, collecteur, livraison).
+
+    ─────────────────────────────────────────────────────────────────────────
+     CE QUI S'ÉCARTE DE LA MAQUETTE, ET POURQUOI
+
+     • **Pas de prix « réel » saisissable ligne à ligne.** La maquette montre
+       un tableau produit / quantité / estimé / réel, avec un champ par
+       article. Le modèle ne porte pas cela : la liste de courses est un
+       texte libre déposé par le client, et les dépenses sont des lignes
+       « libellé + montant » saisies par le collecteur. Le tableau des
+       dépenses tient ce rôle ; inventer les trois autres colonnes
+       demanderait un modèle d'article que rien d'autre n'utiliserait.
+
+     • **Pas de carte de localisation.** Aucune position n'est enregistrée.
+
+     • **« Valider la réception » n'est pas un bouton à part** : c'est la
+       transition `livrer`, déjà proposée par la zone d'avancement — qui, elle,
+       vérifie l'habilitation et l'état de la machine à états.
+    ─────────────────────────────────────────────────────────────────────────
+#}
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+{% import '_frise_commande.html.twig' as frise %}
+{% import '_articles_commande.html.twig' as articles %}
+
+{% block admin_title %}Commande n°{{ commande.id }}{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_marche_index'), 'Retour aux commandes') }}
+
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+            <div class="flex flex-wrap items-center gap-3">
+                <h2 class="font-headline text-2xl font-bold text-on-surface">Commande n°{{ commande.id }}</h2>
+                {{ ui.badge_statut(commande.statut.libelle, commande.statut.couleur) }}
+            </div>
+            <p class="mt-1 text-sm text-on-surface-variant">
+                <a class="text-primary hover:underline"
+                   href="{{ path('app_admin_client_show', {id: commande.client.id}) }}">{{ commande.client.nom }}</a>
+                · commandée le {{ commande.dateCommande|date('d/m/Y à H:i') }}
+                {% if commande.dateLivraison %} · livrée le {{ commande.dateLivraison|date('d/m/Y à H:i') }}{% endif %}
+            </p>
+        </div>
+    </div>
+
+    {# ------------------------------------------------------------------ #}
+    {#  Avancement — la frise que voit aussi le client                     #}
+    {# ------------------------------------------------------------------ #}
+    <section class="mb-4 rounded-xl border border-outline-variant bg-surface-container-low p-5">
+        <h3 class="mb-2 font-headline text-base font-bold text-on-surface">Avancement</h3>
+        {% if commande.statut.rangDeSuivi is null %}
+            {{ frise.annulee('Commande annulée : le parcours s\'arrête ici.') }}
+        {% else %}
+            {{ frise.avancement(etapes, commande.statut.rangDeSuivi) }}
+        {% endif %}
+    </section>
+
+    {# ------------------------------------------------------------------ #}
+    {#  Situation financière — recalculée à chaque affichage               #}
+    {# ------------------------------------------------------------------ #}
+    <div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {{ ui.tuile('Budget confié', bilan.budgetConfie|number_format(0, ',', ' '),
+            'argent du client', 'account_balance_wallet', 'tertiary') }}
+        {{ ui.tuile('Dépenses saisies', bilan.totalDepenses|number_format(0, ',', ' '),
+            commande.depenses|length ~ ' poste' ~ (commande.depenses|length > 1 ? 's' : ''), 'receipt', 'outline') }}
+        {% if bilan.budgetDepasse %}
+            {{ ui.tuile('Dépassement', bilan.depassement|number_format(0, ',', ' '),
+                'à réclamer au client', 'warning', 'error') }}
+        {% else %}
+            {{ ui.tuile('Monnaie à rendre', bilan.monnaieARendre|number_format(0, ',', ' '),
+                'dû au client', 'savings', 'tertiary') }}
+        {% endif %}
+        {{ ui.tuile('Frais de service', bilan.revenuAgence|number_format(0, ',', ' '),
+            'revenu de l\'agence', 'payments', 'primary') }}
+    </div>
+
+    {% if bilan.estEquilibre %}
+        {% set comptes = 'Comptes équilibrés : ' ~ bilan.budgetConfie|number_format(0, ',', ' ')
+            ~ (bilan.depassement ? ' + ' ~ bilan.depassement|number_format(0, ',', ' ') ~ ' d\'avance' : '')
+            ~ ' = ' ~ bilan.totalDepenses|number_format(0, ',', ' ') ~ ' de dépenses + '
+            ~ bilan.monnaieARendre|number_format(0, ',', ' ') ~ ' de monnaie. Montants en FCFA.' %}
+        {{ ui.note(comptes, 'balance') }}
+    {% else %}
+        <div class="mt-5 flex max-w-3xl items-start gap-3 rounded-xl border border-error/40
+                    bg-error-container px-4 py-3 text-sm text-on-error-container">
+            <span class="material-symbols-outlined mt-px text-[20px]">error</span>
+            <p><strong>Comptes déséquilibrés — à vérifier.</strong>
+               Le budget confié, les dépenses et la monnaie à rendre ne se recoupent pas.</p>
+        </div>
+    {% endif %}
+
+    {# ------------------------------------------------------------------ #}
+    {#  Avancement                                                         #}
+    {# ------------------------------------------------------------------ #}
+    {% set libelles = {
+        'enregistrer_paiement': 'Marquer payée',
+        'demarrer_course': 'Démarrer la course',
+        'terminer_achats': 'Achats terminés',
+        'partir_en_livraison': 'Partir en livraison',
+        'livrer': 'Confirmer la livraison',
+        'annuler': 'Annuler la commande'
+    } %}
+    {% set ouvertes = transitions|filter(t => t.name != 'affecter_collecteur') %}
+    {% set aucune = ouvertes is empty
+        ? (commande.statut.estFinal ? 'Commande terminée : aucune action possible.' : 'Aucune action ne vous est ouverte sur cette commande.')
+        : null %}
+
+    {% set boutons %}
+        {% for transition in ouvertes %}
+            {{ ui.transition(
+                path('app_admin_marche_transition', {id: commande.id, transition: transition.name}),
+                csrf_token('transition' ~ commande.id),
+                libelles[transition.name]|default(transition.name),
+                transition.name == 'annuler'
+            ) }}
+        {% endfor %}
+    {% endset %}
+
+    {# ------------------------------------------------------------------ #}
+    {#  Bento : l'exécution à gauche, l'état du dossier à droite            #}
+    {# ------------------------------------------------------------------ #}
+    <div class="mt-6 grid gap-5 lg:grid-cols-12">
+
+    {# --- Colonne de gauche : ce qu'on fait de la commande --------------- #}
+    <div class="space-y-5 lg:col-span-8">
+
+    {# ------------------------------------------------------------------ #}
+    {#  Liste de courses : la demande, puis sa transcription en lignes     #}
+    {# ------------------------------------------------------------------ #}
+    <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-headline text-base font-bold text-on-surface">Liste de courses</h3>
+            {% if commande.articles is not empty %}
+                <span class="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                    {{ commande.articles|length - commande.articlesRestants }} sur {{ commande.articles|length }} soldés
+                </span>
+            {% endif %}
+        </div>
+
+        {% if commande.articles is not empty %}
+            {{ articles.tableau(commande.articles, estimation) }}
+        {% else %}
+            {{ articles.vide('La liste n\'a pas encore été découpée en lignes. Le texte déposé par le
+                              client est reproduit ci-dessous.') }}
+        {% endif %}
+
+        <details class="mt-5" {{ commande.articles is empty ? 'open' : '' }}>
+            <summary class="cursor-pointer text-sm font-semibold text-on-surface-variant hover:text-primary">
+                La demande, telle que le client l'a écrite
+            </summary>
+            <pre class="defilement-doux mt-3 max-h-80 overflow-auto whitespace-pre-wrap rounded-lg
+                        bg-surface-container-low p-4 font-body text-sm">{{ commande.listeCourses }}</pre>
+        </details>
+    </section>
+
+    {% if is_granted('MARCHE_COMMANDE_EXECUTER', commande) and not commande.statut.estFinal %}
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Ajouter un article</h3>
+            {{ form_start(formArticle) }}
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="sm:col-span-2">{{ form_row(formArticle.libelle) }}</div>
+                    {{ form_row(formArticle.quantite) }}
+                    {{ form_row(formArticle.unite) }}
+                    {{ form_row(formArticle.prixUnitaireEstime) }}
+                    {{ form_row(formArticle.precision) }}
+                </div>
+                <div class="mt-4">{{ ui.bouton('Ajouter à la liste', 'add_shopping_cart', 'primaire') }}</div>
+            {{ form_end(formArticle) }}
+        </section>
+    {% endif %}
+
+    {# ------------------------------------------------------------------ #}
+    {#  Dépenses                                                           #}
+    {# ------------------------------------------------------------------ #}
+    <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Dépenses saisies</h3>
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes(['Poste d\'achat', {libelle: 'Montant', aligne: 'right'}, 'Justificatif', '']) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for depense in commande.depenses %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-3">{{ depense.libelle }}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold">
+                        {{ depense.montant|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3">
+                        {% if depense.aUnJustificatif %}
+                            <a class="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                               href="{{ path('app_admin_marche_justificatif', {id: depense.id}) }}"
+                               target="_blank" rel="noopener">
+                                <img class="h-10 w-14 rounded border border-outline-variant object-cover"
+                                     src="{{ path('app_admin_marche_justificatif', {id: depense.id}) }}"
+                                     alt="Reçu de « {{ depense.libelle }} »" loading="lazy">
+                                Voir le reçu
+                            </a>
+                        {% else %}
+                            <span class="text-sm text-on-surface-variant">aucun reçu</span>
+                        {% endif %}
+
+                        {% if is_granted('MARCHE_COMMANDE_EXECUTER', commande) and formsJustificatif[depense.id] is defined %}
+                            {{ form_start(formsJustificatif[depense.id], {attr: {class: 'mt-2 flex flex-wrap items-center gap-2'}}) }}
+                                {{ form_widget(formsJustificatif[depense.id].fichier) }}
+                                <button type="submit"
+                                        class="text-sm text-on-surface-variant underline-offset-2 hover:text-primary hover:underline">
+                                    {{ depense.aUnJustificatif ? 'Remplacer' : 'Joindre un reçu' }}
+                                </button>
+                            {{ form_end(formsJustificatif[depense.id]) }}
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        {% if is_granted('MARCHE_COMMANDE_EXECUTER', commande) %}
+                            <form method="post"
+                                  action="{{ path('app_admin_marche_depense_delete', {id: depense.id}) }}"
+                                  onsubmit="return confirm('Supprimer cette dépense ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('depense' ~ depense.id) }}">
+                                <button type="submit"
+                                        class="text-sm text-on-surface-variant underline-offset-2 hover:text-error hover:underline">
+                                    Supprimer
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(4, 'Aucune dépense saisie.') }}
+            {% endfor %}
+        </tbody>
+        {% if commande.depenses|length %}
+            <tfoot>
+                <tr class="border-t border-outline-variant bg-surface-container-low">
+                    <th class="px-4 py-3 text-left text-label-sm uppercase tracking-wider text-on-surface-variant">Total</th>
+                    <th class="px-4 py-3 text-right whitespace-nowrap font-semibold">
+                        {{ bilan.totalDepenses|number_format(0, ',', ' ') }}
+                    </th>
+                    <th colspan="2"></th>
+                </tr>
+            </tfoot>
+        {% endif %}
+    {{ ui.fin_tableau() }}
+
+    {% if is_granted('MARCHE_COMMANDE_EXECUTER', commande) and not commande.statut.estFinal %}
+        <section class="mt-5 max-w-xl rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Saisir une dépense</h3>
+            {{ form_start(formDepense) }}
+                {{ form_row(formDepense.libelle) }}
+                {{ form_row(formDepense.montant) }}
+                {{ form_row(formDepense.article) }}
+                {{ form_row(formDepense.fichier) }}
+                <div class="mt-4">{{ ui.bouton('Ajouter la dépense', 'add', 'primaire') }}</div>
+            {{ form_end(formDepense) }}
+        </section>
+    {% endif %}
+
+    <div class="mt-6">
+        {% include 'admin/document/_actions.html.twig' with {
+            pole: 'marche', dossier: commande, documents: documents|default([])
+        } %}
+    </div>
+
+    </div>{# fin de la colonne de gauche #}
+
+    {# --- Colonne de droite : où en est le dossier ----------------------- #}
+    <aside class="space-y-5 lg:col-span-4">
+
+        {{ ui.avancement(boutons, aucune) }}
+
+        {% if 'affecter_collecteur' in transitions|map(t => t.name) %}
+            <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+                <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Affecter un collecteur</h3>
+                {{ form_start(formAffectation) }}
+                    {{ form_row(formAffectation.agentCollecteur) }}
+                    <div class="mt-4">{{ ui.bouton('Affecter', 'person_add', 'primaire') }}</div>
+                {{ form_end(formAffectation) }}
+            </section>
+        {% endif %}
+
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Livraison</h3>
+            {{ ui.fiche([
+                {libelle: 'Lieu', valeur: commande.lieuLivraison},
+                {libelle: 'Téléphone', valeur: commande.telephone},
+                {libelle: 'Collecteur', valeur: commande.agentCollecteur
+                    ? commande.agentCollecteur.nomComplet
+                    : '<span class="text-outline">non affecté</span>'},
+                {libelle: 'Formule', valeur: commande.fraisService.libelle}
+            ]) }}
+        </section>
+
+    </aside>
+    </div>{# fin du bento #}
+{% endblock %}

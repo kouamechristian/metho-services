@@ -1,0 +1,185 @@
+{#
+    Briques du site public.
+
+    Usage : {% import 'site/_ui.html.twig' as site %}
+#}
+
+{# Bandeau de tête d'une page de pôle. `pole` : marche, prestation, location. #}
+{% macro hero_pole(pole, surtitre, titre, chapeau, icone) %}
+    <section class="relative overflow-hidden border-b border-outline-variant bg-surface-container-lowest">
+        {# Motif de fond : dégradé teinté du pôle, sans image à charger. #}
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-{{ pole }}/10 via-transparent to-secondary/5"
+             aria-hidden="true"></div>
+        <div class="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+            <span class="inline-flex items-center gap-2 rounded-full bg-{{ pole }}/10 px-3 py-1
+                         text-label-sm uppercase tracking-wider text-{{ pole }}">
+                <span class="material-symbols-outlined text-[18px]">{{ icone }}</span> {{ surtitre }}
+            </span>
+            <h1 class="mt-5 max-w-3xl font-headline text-3xl font-bold leading-tight text-on-surface sm:text-4xl lg:text-5xl">
+                {{ titre|raw }}
+            </h1>
+            <p class="mt-4 max-w-2xl text-base text-on-surface-variant sm:text-lg">{{ chapeau }}</p>
+        </div>
+    </section>
+{% endmacro %}
+
+{# Titre de section. #}
+{% macro titre_section(titre, chapeau) %}
+    <div class="mb-8 max-w-2xl">
+        <h2 class="font-headline text-2xl font-bold text-on-surface sm:text-3xl">{{ titre }}</h2>
+        {% if chapeau %}<p class="mt-2 text-on-surface-variant">{{ chapeau|raw }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{# Carte de service : icône, titre, texte, points. #}
+{% macro service(pole, icone, titre, texte, points) %}
+    <article class="flex h-full flex-col rounded-xl border border-outline-variant bg-surface-container-lowest p-6
+                    transition hover:-translate-y-0.5 hover:shadow-md">
+        <span class="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-{{ pole }}/10 text-{{ pole }}">
+            <span class="material-symbols-outlined">{{ icone }}</span>
+        </span>
+        <h3 class="font-headline text-lg font-bold text-on-surface">{{ titre }}</h3>
+        <p class="mt-2 flex-1 text-sm text-on-surface-variant">{{ texte }}</p>
+        {% if points %}
+            <ul class="mt-4 space-y-2 text-sm">
+                {% for point in points %}
+                    <li class="flex items-start gap-2 text-on-surface-variant">
+                        <span class="material-symbols-outlined mt-0.5 text-[18px] text-{{ pole }}">check_circle</span>
+                        <span>{{ point }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </article>
+{% endmacro %}
+
+{#
+    Grille tarifaire d'un pôle, alimentée par le catalogue paramétrable.
+
+    Les prix ne sont écrits nulle part dans les gabarits : ils viennent des
+    formules actives, celles-là mêmes qu'applique l'application. Modifier un
+    tarif dans le back office change le site public au rechargement suivant —
+    il n'y a pas deux vérités à tenir d'accord.
+#}
+{% macro tarifs(pole, formules, note) %}
+    {% if formules is empty %}
+        <div class="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-8 text-center">
+            <span class="material-symbols-outlined mb-2 block text-3xl text-outline-variant">sell</span>
+            <p class="text-sm text-on-surface-variant">
+                Nos tarifs pour ce pôle sont en cours d'actualisation.
+                <a class="font-semibold text-primary hover:underline" href="{{ path('app_connexion') }}">Contactez-nous</a>
+                pour un devis.
+            </p>
+        </div>
+    {% else %}
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {% for formule in formules %}
+                <article class="flex h-full flex-col rounded-xl border border-outline-variant
+                                bg-surface-container-lowest p-5 transition hover:shadow-md">
+                    <div class="mb-3 flex items-start justify-between gap-3">
+                        <h3 class="font-headline text-base font-bold text-on-surface">{{ formule.libelle }}</h3>
+                        <span class="whitespace-nowrap rounded-full bg-{{ pole }}/10 px-2.5 py-0.5
+                                     text-xs font-semibold text-{{ pole }}">{{ formule.typeTarif.libelle }}</span>
+                    </div>
+
+                    <p class="font-headline text-2xl font-bold text-{{ pole }}">
+                        {{ formule.montant|number_format(0, ',', ' ') }}
+                        <span class="text-sm font-normal text-on-surface-variant">
+                            FCFA{% if formule.typeTarif.value == 'par_jour' %} / jour{% endif %}
+                        </span>
+                    </p>
+
+                    {% if formule.description %}
+                        <p class="mt-2 text-sm text-on-surface-variant">{{ formule.description }}</p>
+                    {% endif %}
+
+                    {% if formule.paliersActifs|length %}
+                        <div class="mt-4 border-t border-outline-variant pt-3">
+                            <p class="mb-2 text-label-sm uppercase tracking-wider text-on-surface-variant">
+                                Selon {{ formule.typeTarif.uniteBornes ?: 'l\'option' }}
+                            </p>
+                            <ul class="space-y-1.5 text-sm">
+                                {% for palier in formule.paliersActifs %}
+                                    <li class="flex items-baseline justify-between gap-3">
+                                        <span class="text-on-surface-variant">{{ palier.libelle }}</span>
+                                        <span class="whitespace-nowrap font-semibold text-on-surface">
+                                            {{ palier.montant|number_format(0, ',', ' ') }} F
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+
+        <p class="mt-4 text-xs text-on-surface-variant">
+            {{ note|default('Montants en francs CFA, à titre indicatif. Le tarif est figé au devis : une évolution ultérieure du catalogue reste sans effet sur une commande déjà passée.')|raw }}
+        </p>
+    {% endif %}
+{% endmacro %}
+
+{#
+    Bandeau d'appel à l'action, en pied de page.
+
+    Sur une page de pôle, le bouton principal mène au formulaire de ce pôle :
+    c'est ce qu'on vient y faire. Se connecter n'est utile qu'ensuite, pour
+    suivre le dossier — l'exiger d'abord ferait perdre la demande.
+
+    L'accueil, lui, couvre les trois pôles : aucun formulaire unique ne lui
+    correspond. D'où `action` et `retour`, facultatifs, qui laissent
+    l'appelant désigner ses propres boutons. Sans eux, le pôle décide — ce qui
+    couvre les trois quarts des cas sans rien avoir à passer.
+
+    Chaque bouton est une carte {route, libelle, icone}.
+#}
+{#
+    Une destination de bouton : nom de route, ou ancre de la page courante.
+
+    Les deux se mélangent dans ces bandeaux — l'accueil renvoie vers `#poles`,
+    les pages de pôle vers un formulaire. Passer une ancre à `path()` lèverait
+    « route introuvable ».
+#}
+{% macro destination(cible) %}
+    {{- cible starts with '#' or cible starts with '/' ? cible : path(cible) -}}
+{% endmacro %}
+
+{% macro appel(couleur, titre, texte, action, retour) %}
+    {% set demandes = {
+        'pole-marche': {route: 'app_site_demande_commande', libelle: 'Passer ma commande', icone: 'shopping_basket'},
+        'pole-prestation': {route: 'app_site_demande_prestation', libelle: 'Demander un devis', icone: 'note_add'},
+        'pole-location': {route: 'app_site_demande_reservation', libelle: 'Vérifier les disponibilités', icone: 'event_available'}
+    } %}
+
+    {# `demandes[couleur]` lèverait sur une couleur qui n'est pas un pôle. #}
+    {% set principal = action|default(demandes[couleur]|default(null)) %}
+    {% set second = retour|default({route: 'app_home', libelle: 'Découvrir les autres pôles', icone: null}) %}
+
+    <section class="bg-{{ couleur }}">
+        <div class="mx-auto max-w-7xl px-4 py-12 text-center sm:px-6 lg:px-8">
+            <h2 class="font-headline text-2xl font-bold text-white sm:text-3xl">{{ titre }}</h2>
+            <p class="mx-auto mt-3 max-w-2xl text-white/80">{{ texte }}</p>
+            <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+                {% if principal %}
+                    <a href="{{ _self.destination(principal.route) }}"
+                       class="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3
+                              text-sm font-bold text-{{ couleur }} transition hover:bg-white/90">
+                        {% if principal.icone %}
+                            <span class="material-symbols-outlined text-[18px]">{{ principal.icone }}</span>
+                        {% endif %}
+                        {{ principal.libelle }}
+                    </a>
+                {% endif %}
+                <a href="{{ _self.destination(second.route) }}"
+                   class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white/60
+                          px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10">
+                    {% if second.icone %}
+                        <span class="material-symbols-outlined text-[18px]">{{ second.icone }}</span>
+                    {% endif %}
+                    {{ second.libelle }}
+                </a>
+            </div>
+        </div>
+    </section>
+{% endmacro %}

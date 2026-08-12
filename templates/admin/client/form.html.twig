@@ -1,0 +1,30 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}{{ titre }}{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_client_index'), 'Retour aux clients') }}
+    {{ ui.entete(titre, 'Le nom, le lieu de livraison et au moins un numéro de téléphone sont obligatoires : c\'est par là que passe la livraison.') }}
+
+    <div class="max-w-3xl rounded-xl border border-outline-variant bg-surface-container-lowest p-6">
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">{{ form_row(form.nom) }}</div>
+                {{ form_row(form.email) }}
+                {{ form_row(form.lieuHabitation) }}
+            </div>
+
+            <h3 class="mb-2 mt-6 border-t border-outline-variant pt-4 font-headline text-base font-bold">
+                Numéros de téléphone
+            </h3>
+            <div class="space-y-3">{{ form_row(form.telephones) }}</div>
+
+            <div class="mt-6 flex flex-wrap gap-2 border-t border-outline-variant pt-4">
+                {{ ui.bouton('Enregistrer', 'save', 'primaire') }}
+                {{ ui.lien(client.id ? path('app_admin_client_show', {id: client.id}) : path('app_admin_client_index'), 'Annuler', null, 'secondaire') }}
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

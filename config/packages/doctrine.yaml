@@ -2,11 +2,30 @@ doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
 
-        # La version du serveur est définie dans DATABASE_URL (serverVersion=mariadb-10.4.32)
+        # La version du serveur est définie dans DATABASE_URL, par le paramètre
+        # `serverVersion`. Elle doit décrire le serveur RÉELLEMENT démarré :
+        # DBAL en déduit sa plateforme, donc la façon d'interroger
+        # information_schema. Annoncer MariaDB devant un MySQL fait échouer
+        # toute lecture du schéma sur « Unknown column 'i_c.TABLE_NAME' ».
         charset: utf8mb4
         default_table_options:
             charset: utf8mb4
             collate: utf8mb4_unicode_ci
+
+        # ─────────────────────────────────────────────────────────────────
+        #  TABLES QUE DOCTRINE NE DOIT PAS GÉRER
+        #
+        #  `messenger_messages` appartient au transport Doctrine de Messenger,
+        #  qui la crée et la fait évoluer lui-même. Aucune entité ne lui
+        #  correspond : sans ce filtre, Doctrine la voit comme une table
+        #  orpheline et propose de la SUPPRIMER — `schema:update --force` ou
+        #  une migration générée sans relecture emporteraient alors la file
+        #  d'attente des notifications.
+        #
+        #  Le filtre la rend invisible à la comparaison de schéma. Elle reste
+        #  créée par la migration Version20260802000004.
+        # ─────────────────────────────────────────────────────────────────
+        schema_filter: '~^(?!messenger_messages)~'
 
         profiling_collect_backtrace: '%kernel.debug%'
         use_savepoints: true

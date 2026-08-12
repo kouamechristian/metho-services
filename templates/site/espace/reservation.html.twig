@@ -1,0 +1,171 @@
+{#
+    Suivi d'une réservation de véhicule, côté client.
+
+    Même construction que les deux autres fiches. Ce qui lui est propre : le
+    véhicule, la période, et la **caution** — une somme consignée qui n'est
+    pas un paiement, et que l'écran doit distinguer sans ambiguïté du montant
+    de la location.
+#}
+{% extends 'site/base.html.twig' %}
+{% import '_frise_commande.html.twig' as frise %}
+{% import 'site/espace/_reglement.html.twig' as reglementUi %}
+
+{% block title %}Réservation n°{{ reservation.id }} — Metho Services{% endblock %}
+
+{% set annulee = reservation.statut.rangDeSuivi is null %}
+{% set caution = reservation.caution %}
+
+{% block contenu %}
+    <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+        <a href="{{ path('app_espace_client') }}"
+           class="mb-5 inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary">
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span> Retour à mon espace
+        </a>
+
+        <div class="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+                <h1 class="font-headline text-2xl font-bold text-pole-location">
+                    {{ reservation.vehicule ? reservation.vehicule.designation : 'Location de véhicule' }}
+                </h1>
+                <p class="mt-1 text-sm text-on-surface-variant">
+                    Réservation n° {{ reservation.id }} · demandée le
+                    {{ reservation.dateCreation|date('d/m/Y') }}
+                </p>
+            </div>
+            <span class="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-bold
+                         {{ annulee ? 'bg-error-container text-on-error-container'
+                                    : 'bg-pole-location/10 text-pole-location' }}">
+                <span class="material-symbols-outlined text-[16px]">
+                    {{- annulee ? 'cancel' : 'directions_car' -}}
+                </span>
+                {{ reservation.statut.libelle }}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-12">
+
+            {# --- Frise ------------------------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-6 md:col-span-8">
+                <h2 class="mb-6 flex items-center gap-2 font-headline text-lg font-bold text-pole-location">
+                    <span class="material-symbols-outlined">analytics</span> Suivi d'avancement
+                </h2>
+
+                {% if annulee %}
+                    {{ frise.annulee('Cette réservation a été annulée. Le véhicule n\'est plus retenu à votre nom.') }}
+                {% else %}
+                    {{ frise.avancement(etapes, reservation.statut.rangDeSuivi, 'pole-location') }}
+                {% endif %}
+
+                {% if reservation.statut.value == 'demande' %}
+                    <p class="mt-6 rounded-xl bg-surface-container-high px-4 py-3 text-sm text-on-surface-variant">
+                        Votre demande <strong>n'immobilise pas encore le véhicule</strong> : c'est notre
+                        confirmation qui l'engage. Nous vous appelons pour la valider.
+                    </p>
+                {% endif %}
+            </section>
+
+            {# --- Le véhicule --------------------------------------------- #}
+            <section class="rounded-2xl bg-pole-location/10 p-6 md:col-span-4">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-location">Le véhicule</h2>
+
+                {% if reservation.vehicule %}
+                    <p class="font-bold text-on-surface">{{ reservation.vehicule.designation }}</p>
+                    <p class="text-xs text-on-surface-variant">
+                        {{ reservation.vehicule.categorie.libelle }}
+                        {% if reservation.vehicule.nombrePlaces %}
+                            · {{ reservation.vehicule.nombrePlaces }} places
+                        {% endif %}
+                    </p>
+                {% else %}
+                    <p class="text-sm text-on-surface-variant">Véhicule à confirmer.</p>
+                {% endif %}
+
+                <dl class="mt-5 space-y-2 border-t border-outline-variant pt-4 text-sm">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-on-surface-variant">Période</dt>
+                        <dd class="text-right font-semibold">{{ reservation.periode }}</dd>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-on-surface-variant">Durée facturée</dt>
+                        <dd class="text-right font-semibold">
+                            {{ reservation.nombreDeJours }} jour{{ reservation.nombreDeJours > 1 ? 's' : '' }}
+                        </dd>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-3">
+                        <dt class="text-on-surface-variant">Conduite</dt>
+                        <dd class="text-right font-semibold">
+                            {%- if not reservation.avecChauffeur -%}
+                                sans chauffeur
+                            {%- elseif reservation.chauffeur -%}
+                                {{ reservation.chauffeur.nomComplet }}
+                            {%- else -%}
+                                avec chauffeur, à affecter
+                            {%- endif -%}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            {# --- Le règlement -------------------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-high p-6 md:col-span-4">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-location">Règlement</h2>
+                {{ reglementUi.solde(reglement, 'pole-location') }}
+                <p class="mt-4 text-xs text-on-surface-variant">
+                    Tarif figé à la réservation : {{ reservation.tarif.libelle }}.
+                </p>
+            </section>
+
+            {# --- La caution ---------------------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 md:col-span-8">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-location">Caution</h2>
+
+                {% if not caution.estDemandee %}
+                    <p class="text-sm text-on-surface-variant">
+                        Aucune caution n'est demandée sur cette réservation.
+                    </p>
+                {% else %}
+                    <dl class="grid gap-4 text-sm sm:grid-cols-3">
+                        <div class="rounded-xl bg-surface-container-low p-4">
+                            <dt class="text-xs uppercase tracking-wider text-on-surface-variant">Consignée</dt>
+                            <dd class="mt-1 font-headline text-lg font-bold">
+                                {{ caution.montant|number_format(0, ',', ' ') }} F
+                            </dd>
+                        </div>
+                        <div class="rounded-xl bg-surface-container-low p-4">
+                            <dt class="text-xs uppercase tracking-wider text-on-surface-variant">Retenue</dt>
+                            <dd class="mt-1 font-headline text-lg font-bold
+                                       {{ caution.montantRetenu ? 'text-error' : '' }}">
+                                {{ (caution.montantRetenu ?: 0)|number_format(0, ',', ' ') }} F
+                            </dd>
+                        </div>
+                        <div class="rounded-xl bg-secondary-container p-4 text-on-secondary-container">
+                            <dt class="text-xs uppercase tracking-wider">Statut</dt>
+                            <dd class="mt-1 font-bold">
+                                {{ caution.statut ? caution.statut.libelle : 'à consigner' }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    {% if caution.motif %}
+                        <p class="mt-4 rounded-lg bg-error-container px-4 py-3 text-sm text-on-error-container">
+                            <strong>Motif de la retenue :</strong> {{ caution.motif }}
+                        </p>
+                    {% endif %}
+
+                    <p class="mt-4 text-xs text-on-surface-variant">
+                        La caution est une somme <strong>consignée</strong>, et non un paiement : elle
+                        n'entre pas dans le montant de la location et vous est rendue au retour du
+                        véhicule, déduction faite des retenues justifiées.
+                    </p>
+                {% endif %}
+            </section>
+
+            {# --- Les pièces ---------------------------------------------- #}
+            <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 md:col-span-4">
+                <h2 class="mb-4 font-headline text-lg font-bold text-pole-location">Devis et factures</h2>
+                {{ reglementUi.documents(documents, 'pole-location') }}
+            </section>
+        </div>
+    </section>
+{% endblock %}

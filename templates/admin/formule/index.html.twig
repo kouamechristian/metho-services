@@ -1,0 +1,75 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Grille tarifaire{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('TARIF_MANAGE') %}
+        {{ ui.lien(path('app_admin_formule_new'), 'Nouvelle formule', 'add', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Grille tarifaire',
+        'Tous les montants appliqués par l\'application proviennent de cette grille. <strong>Chaque changement de prix est daté et conservé</strong> : les dossiers en cours gardent le leur.'
+    ) }}
+
+    {{ ui.debut_filtres(path('app_admin_formule_index')) }}
+        {% set options = [] %}
+        {% for pole in poles %}
+            {% set options = options|merge([{valeur: pole.value, libelle: pole.libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('pole', 'Pôle', options, poleFiltre ? poleFiltre.value : '', 'Tous les pôles') }}
+    {{ ui.fin_filtres(poleFiltre ? path('app_admin_formule_index') : null) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'Libellé', 'Pôle', 'Type',
+            {libelle: 'Montant de base', aligne: 'right'},
+            {libelle: 'Paliers', aligne: 'right'},
+            {libelle: 'État', aligne: 'center'},
+            ''
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for formule in formules %}
+                <tr class="transition-colors hover:bg-surface-container-low {{ formule.actif ? '' : 'opacity-70' }}">
+                    <td class="px-4 py-3 font-semibold">
+                        <a class="text-primary hover:underline"
+                           href="{{ path('app_admin_formule_show', {id: formule.id}) }}">{{ formule.libelle }}</a>
+                    </td>
+                    <td class="px-4 py-3">{{ ui.pole(formule.pole.value, formule.pole.libelle) }}</td>
+                    <td class="px-4 py-3 text-on-surface-variant">{{ formule.typeTarif.libelle }}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold">
+                        {{ formule.montant|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right text-on-surface-variant">{{ formule.paliers|length ?: '—' }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {{ ui.badge(formule.actif ? 'Active' : 'Inactive', formule.actif ? 'succes' : 'neutre') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        {% if is_granted('TARIF_MANAGE') %}
+                            <div class="flex items-center justify-end gap-3">
+                                <a class="text-sm text-on-surface-variant hover:text-primary"
+                                   href="{{ path('app_admin_formule_edit', {id: formule.id}) }}">Modifier</a>
+                                <form method="post" action="{{ path('app_admin_formule_toggle', {id: formule.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('basculer' ~ formule.id) }}">
+                                    <button type="submit"
+                                            class="text-sm text-on-surface-variant underline-offset-2 hover:text-primary hover:underline">
+                                        {{ formule.actif ? 'Désactiver' : 'Réactiver' }}
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(7, 'Aucune formule n\'est encore paramétrée.', is_granted('TARIF_MANAGE')
+                    ? ui.lien(path('app_admin_formule_new'), 'Créer la première', 'add', 'primaire')
+                    : null) }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(
+        'Montants en FCFA. Désactiver une formule la retire des nouveaux devis, sans toucher aux dossiers qui l\'ont déjà appliquée.'
+    ) }}
+{% endblock %}

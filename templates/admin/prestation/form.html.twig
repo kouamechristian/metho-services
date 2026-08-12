@@ -1,0 +1,43 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}{{ titre }}{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_prestation_index'), 'Retour aux prestations') }}
+    {{ ui.entete(titre, 'Le devis est chiffré depuis le catalogue. Le client reste libre de l\'accepter ou non.') }}
+
+    {{ ui.debut_formulaire() }}
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">{{ form_row(form.client) }}</div>
+                {{ form_row(form.type) }}
+                {{ form_row(form.formule) }}
+            </div>
+
+            {{ ui.sous_titre('Options', 'Elles peuvent déterminer le palier tarifaire appliqué.') }}
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">{{ form_row(form.dureeSecondes) }}</div>
+                {{ form_row(form.formatCouleur) }}
+                {{ form_row(form.formatTaille) }}
+            </div>
+
+            {{ ui.sous_titre('Intervention') }}
+            {{ form_row(form.lieu) }}
+
+            {{ ui.actions_formulaire(
+                prestation.id ? path('app_admin_prestation_show', {id: prestation.id}) : path('app_admin_prestation_index'),
+                prestation.id ? 'Enregistrer le devis' : 'Établir le devis'
+            ) }}
+        {{ form_end(form) }}
+    {{ ui.fin_formulaire() }}
+
+    {{ ui.note(
+        'Le tarif est calculé à partir de la formule choisie. Pour une formule facturée à la durée,
+         c\'est la durée saisie qui détermine le palier appliqué. Il est ensuite figé : faire évoluer
+         le catalogue restera sans effet sur ce devis.',
+        'lock'
+    ) }}
+{% endblock %}

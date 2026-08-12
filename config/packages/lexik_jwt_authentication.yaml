@@ -1,0 +1,17 @@
+lexik_jwt_authentication:
+    secret_key: '%env(resolve:JWT_SECRET_KEY)%'
+    public_key: '%env(resolve:JWT_PUBLIC_KEY)%'
+    pass_phrase: '%env(JWT_PASSPHRASE)%'
+
+    # Durée de vie du jeton d'accès : 15 minutes par défaut.
+    #
+    # Court, et volontairement. Le jeton d'accès n'est pas stocké — il ne se
+    # révoque donc pas : le seul moyen de limiter les dégâts d'une fuite est
+    # qu'il expire vite. Le confort n'en souffre pas, le renouvellement étant
+    # transparent pour l'application (voir gesdinet_jwt_refresh_token.yaml).
+    token_ttl: '%env(int:JWT_TTL)%'
+
+    # Tolérance d'horloge entre le serveur qui signe et celui qui vérifie.
+    # Utile derrière un répartiteur de charge dont l'heure dérive de quelques
+    # secondes ; sans elle, un jeton « pas encore valide » serait refusé à tort.
+    clock_skew: 10

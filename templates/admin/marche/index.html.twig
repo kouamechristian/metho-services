@@ -1,0 +1,82 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Commandes Marché{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('MARCHE_CREATE') %}
+        {{ ui.lien(path('app_admin_marche_new'), 'Nouvelle commande', 'add_shopping_cart', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Commandes du pôle Marché',
+        'Le client confie une liste de courses et un budget ; un collecteur achète puis livre. <strong>Le budget confié reste son argent</strong> — seuls les frais de service rémunèrent l\'agence.'
+    ) }}
+
+    {{ ui.debut_filtres(path('app_admin_marche_index')) }}
+        {% set options = [] %}
+        {% for statut in statuts %}
+            {% set options = options|merge([{
+                valeur: statut.value,
+                libelle: statut.libelle ~ ' (' ~ (repartition[statut.value] ?? 0) ~ ')'
+            }]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('statut', 'Statut', options, statutFiltre ? statutFiltre.value : '',
+            'Tous (' ~ repartition|reduce((t, n) => t + n, 0) ~ ')') }}
+    {{ ui.fin_filtres(statutFiltre ? path('app_admin_marche_index') : null) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'N°', 'Client', {libelle: 'Statut', aligne: 'center'}, 'Collecteur',
+            {libelle: 'Budget confié', aligne: 'right'},
+            {libelle: 'Dépenses', aligne: 'right'},
+            {libelle: 'Monnaie à rendre', aligne: 'right'},
+            {libelle: 'Frais de service', aligne: 'right'},
+            ''
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for commande in commandes %}
+                {% set bilan = bilans[commande.id] %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-3 font-semibold">
+                        <a class="text-primary hover:underline"
+                           href="{{ path('app_admin_marche_show', {id: commande.id}) }}">{{ commande.id }}</a>
+                    </td>
+                    <td class="px-4 py-3">{{ commande.client.nom }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {{ ui.badge_statut(commande.statut.libelle, commande.statut.couleur) }}
+                    </td>
+                    <td class="px-4 py-3 text-on-surface-variant">
+                        {{ commande.agentCollecteur ? commande.agentCollecteur.nomComplet : '—' }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap text-on-surface-variant">
+                        {{ bilan.budgetConfie|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap text-on-surface-variant">
+                        {{ bilan.totalDepenses|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        {% if bilan.budgetDepasse %}
+                            <span class="font-semibold text-error">−{{ bilan.depassement|number_format(0, ',', ' ') }}</span>
+                        {% else %}
+                            <span class="text-on-surface-variant">{{ bilan.monnaieARendre|number_format(0, ',', ' ') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold text-primary">
+                        {{ bilan.revenuAgence|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <a class="text-sm text-on-surface-variant hover:text-primary"
+                           href="{{ path('app_admin_marche_show', {id: commande.id}) }}">Suivi</a>
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(9, 'Aucune commande pour ces critères.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(
+        'Montants en FCFA. La colonne « Frais de service » est la seule qui constitue un revenu : les budgets confiés appartiennent aux clients.'
+    ) }}
+{% endblock %}

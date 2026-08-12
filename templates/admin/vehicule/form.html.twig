@@ -1,0 +1,48 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}{{ titre }}{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_vehicule_index'), 'Retour au parc de véhicules') }}
+    {{ ui.entete(titre, 'L\'immatriculation identifie le véhicule dans tout le système : elle ne peut appartenir qu\'à une seule fiche.') }}
+
+    {{ ui.debut_formulaire() }}
+        {{ form_start(form) }}
+            {{ form_errors(form) }}
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">{{ form_row(form.immatriculation) }}</div>
+                {{ form_row(form.marque) }}
+                {{ form_row(form.modele) }}
+                {{ form_row(form.categorie) }}
+                {{ form_row(form.nombrePlaces) }}
+                <div class="sm:col-span-2">{{ form_row(form.etat) }}</div>
+            </div>
+
+            {{ ui.sous_titre('Photo', 'Elle aide à reconnaître le véhicule au moment de la remise des clés.') }}
+
+            {% if vehicule.aUnePhoto %}
+                <figure class="mb-4">
+                    <img class="max-h-56 rounded-lg border border-outline-variant object-cover"
+                         src="{{ path('app_admin_vehicule_photo', {id: vehicule.id}) }}"
+                         alt="Photo actuelle du véhicule {{ vehicule.immatriculation }}">
+                    <figcaption class="mt-1 text-xs text-on-surface-variant">Photo actuelle</figcaption>
+                </figure>
+            {% endif %}
+
+            {{ form_row(form.photo) }}
+            {% if form.supprimerPhoto is defined %}
+                {{ form_row(form.supprimerPhoto) }}
+            {% endif %}
+
+            {{ ui.actions_formulaire(path('app_admin_vehicule_index')) }}
+        {{ form_end(form) }}
+    {{ ui.fin_formulaire() }}
+
+    {{ ui.note(
+        'L\'état « maintenance » retire le véhicule des recherches de disponibilité. L\'état « loué », lui,
+         ne dit rien de l\'avenir : ce sont les réservations qui décrivent les périodes occupées.',
+        'build'
+    ) }}
+{% endblock %}

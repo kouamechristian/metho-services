@@ -1,0 +1,70 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Devis et factures{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Devis et factures',
+        'Registre des documents émis, tous pôles confondus. <strong>La numérotation est continue</strong> : un numéro attribué ne l\'est jamais deux fois.'
+    ) }}
+
+    {{ ui.debut_filtres(path('app_admin_document_index')) }}
+        {% set optionsType = [] %}
+        {% for type in types %}
+            {% set optionsType = optionsType|merge([{valeur: type.value, libelle: type.libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('type', 'Type', optionsType, typeFiltre ? typeFiltre.value : '', 'Tous') }}
+
+        {% set optionsAnnee = [] %}
+        {% for annee in annees %}
+            {% set optionsAnnee = optionsAnnee|merge([{valeur: annee, libelle: annee}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('annee', 'Année', optionsAnnee, anneeFiltre, 'Toutes') }}
+    {{ ui.fin_filtres(typeFiltre or anneeFiltre ? path('app_admin_document_index') : null) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'Numéro', {libelle: 'Type', aligne: 'center'}, 'Pôle', 'Client', 'Objet', 'Émis le',
+            {libelle: 'Total HT', aligne: 'right'},
+            {libelle: 'TVA', aligne: 'right'},
+            {libelle: 'Net à payer', aligne: 'right'},
+            ''
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for document in documents %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-3 whitespace-nowrap font-mono text-xs font-semibold">{{ document.numero }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {{ ui.badge(document.type.libelle, document.type.value == 'facture' ? 'succes' : 'alerte') }}
+                    </td>
+                    <td class="px-4 py-3">{{ ui.pole(document.pole.value, document.pole.libelle) }}</td>
+                    <td class="px-4 py-3">{{ document.clientNom }}</td>
+                    <td class="px-4 py-3 text-on-surface-variant">{{ document.objet }}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-on-surface-variant">
+                        {{ document.dateEmission|date('d/m/Y') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap text-on-surface-variant">
+                        {{ document.totalHt|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap text-on-surface-variant">
+                        {{ document.estSoumisALaTva ? document.totalTva|number_format(0, ',', ' ') : '—' }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold text-primary">
+                        {{ document.totalTtc|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <a class="inline-flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary"
+                           href="{{ path('app_admin_document_pdf', {id: document.id}) }}" target="_blank" rel="noopener">
+                            <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span> PDF
+                        </a>
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(10, 'Aucun document pour ces critères.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(
+        'Montants en FCFA. Les sommes qui n\'appartiennent pas à l\'agence — budget confié d\'une commande Marché, caution d\'une location — figurent au net à payer <strong>mais jamais dans la base soumise à TVA</strong>.'
+    ) }}
+{% endblock %}

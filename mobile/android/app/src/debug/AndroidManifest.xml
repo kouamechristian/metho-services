@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The INTERNET permission is required for development. Specifically,
+         the Flutter tool needs it to communicate with the running application
+         to allow setting breakpoints, to provide hot reload, etc.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!--
+        Trafic en clair vers le poste de developpement, variantes de debogage
+        UNIQUEMENT. Ce fichier n'entre pas dans une compilation `release`, qui
+        reste donc soumise au defaut d'Android depuis l'API 28 : HTTP refuse.
+
+        La liste des hotes autorises vit dans res/xml/network_security_config.
+        Elever le drapeau global dans le manifeste principal aurait couvert les
+        deux variantes d'un coup, sans que rien ne le signale avant la mise en
+        ligne.
+    -->
+    <application android:networkSecurityConfig="@xml/network_security_config"/>
+</manifest>

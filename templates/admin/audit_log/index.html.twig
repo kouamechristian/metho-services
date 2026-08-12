@@ -1,0 +1,77 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Journal d'audit{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Journal d\'audit',
+        'Trace horodatée des opérations réalisées sur les données sensibles. ' ~ total ~ ' entrée(s)' ~
+        ((filtres.action or filtres.entiteClasse or filtres.auteur or filtres.du or filtres.au) ? ' correspondant aux filtres.' : '.')
+    ) }}
+
+    {{ ui.debut_filtres(path('app_admin_audit_index')) }}
+        {% set optionsActions = [] %}
+        {% for action in actions %}
+            {% set optionsActions = optionsActions|merge([{valeur: action.value, libelle: action.libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('action', 'Action', optionsActions, filtres.action ? filtres.action.value : '', 'Toutes') }}
+
+        {% set optionsTypes = [] %}
+        {% for classe, libelle in types %}
+            {% set optionsTypes = optionsTypes|merge([{valeur: classe, libelle: libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('entite', 'Type d\'entité', optionsTypes, filtres.entiteClasse, 'Tous') }}
+
+        {{ ui.filtre_champ('auteur', 'Auteur', filtres.auteur, 'search', 'adresse e-mail') }}
+        {{ ui.filtre_champ('du', 'Du', filtres.du ? filtres.du|date('Y-m-d') : '', 'date') }}
+        {{ ui.filtre_champ('au', 'Au', filtres.au ? filtres.au|date('Y-m-d') : '', 'date') }}
+    {{ ui.fin_filtres(path('app_admin_audit_index')) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes(['Horodatage', 'Auteur', {libelle: 'Action', aligne: 'center'}, 'Entité', 'Objet', 'Adresse IP', '']) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for entree in entrees %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-2.5 whitespace-nowrap font-mono text-xs">{{ entree.horodatage|date('d/m/Y H:i:s') }}</td>
+                    <td class="px-4 py-2.5">{{ entree.auteur }}</td>
+                    <td class="px-4 py-2.5 text-center">{{ ui.badge_statut(entree.action.libelle, entree.action.couleur) }}</td>
+                    <td class="px-4 py-2.5">
+                        {{ entree.entiteLibelle }}
+                        {% if entree.entiteId %}<span class="text-outline">#{{ entree.entiteId }}</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-2.5 text-on-surface-variant">{{ entree.entiteDescription ?? '—' }}</td>
+                    <td class="px-4 py-2.5 whitespace-nowrap font-mono text-xs text-outline">{{ entree.adresseIp ?? '—' }}</td>
+                    <td class="px-4 py-2.5 text-right">
+                        <a class="text-sm text-on-surface-variant hover:text-primary"
+                           href="{{ path('app_admin_audit_show', {id: entree.id}) }}">Détail</a>
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(7, 'Aucune entrée pour ces critères.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau() }}
+
+    {% if pages > 1 %}
+        <nav class="mt-4 flex items-center justify-between gap-3 text-sm" aria-label="Pagination">
+            {% if page > 1 %}
+                <a class="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-3 py-2
+                          hover:bg-surface-container-high"
+                   href="{{ path('app_admin_audit_index', app.request.query.all|merge({page: page - 1})) }}">
+                    <span class="material-symbols-outlined text-[18px]">chevron_left</span> Précédent
+                </a>
+            {% else %}<span></span>{% endif %}
+
+            <span class="text-on-surface-variant">Page {{ page }} sur {{ pages }}</span>
+
+            {% if page < pages %}
+                <a class="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-3 py-2
+                          hover:bg-surface-container-high"
+                   href="{{ path('app_admin_audit_index', app.request.query.all|merge({page: page + 1})) }}">
+                    Suivant <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+                </a>
+            {% else %}<span></span>{% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

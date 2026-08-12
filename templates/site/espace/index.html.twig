@@ -1,0 +1,172 @@
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Mon espace — Metho Services{% endblock %}
+
+{% macro dossier(titre, dossiers, route, pole, vide) %}
+    <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
+        <div class="mb-4 flex items-center justify-between gap-3">
+            <h2 class="font-headline text-base font-bold text-on-surface">{{ titre }}</h2>
+            <span class="rounded-full bg-{{ pole }}/10 px-2.5 py-0.5 text-xs font-semibold text-{{ pole }}">
+                {{ dossiers|length }}
+            </span>
+        </div>
+
+        {% if dossiers is empty %}
+            <p class="text-sm text-on-surface-variant">{{ vide }}</p>
+        {% else %}
+            <ul class="divide-y divide-outline-variant">
+                {% for dossier in dossiers|slice(0, 10) %}
+                    <li>
+                        <a href="{{ path(route, {id: dossier.id}) }}"
+                           class="flex items-center justify-between gap-3 py-3 transition hover:text-primary">
+                            <span class="min-w-0">
+                                <span class="block truncate text-sm font-semibold">n° {{ dossier.id }}</span>
+                                <span class="block truncate text-xs text-on-surface-variant">
+                                    {{ dossier.statut.libelle }}
+                                </span>
+                            </span>
+                            <span class="material-symbols-outlined text-[20px] text-outline-variant">chevron_right</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if dossiers|length > 10 %}
+                <p class="mt-2 text-xs text-on-surface-variant">et {{ dossiers|length - 10 }} de plus…</p>
+            {% endif %}
+        {% endif %}
+    </section>
+{% endmacro %}
+
+{% block contenu %}
+    {% import _self as espace %}
+
+    <section class="border-b border-outline-variant bg-surface-container-lowest">
+        <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-10 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8">
+            <div>
+                <p class="text-label-sm uppercase tracking-wider text-on-surface-variant">Mon espace</p>
+                <h1 class="mt-2 font-headline text-2xl font-bold text-on-surface sm:text-3xl">{{ client.nom }}</h1>
+                <p class="mt-1 text-sm text-on-surface-variant">
+                    {{ client.lieuHabitation }}
+                    {% if client.telephonePrincipal %} · {{ client.telephonePrincipal.numero }}{% endif %}
+                </p>
+            </div>
+
+            {#
+                Un compte venu de Google n'a pas de mot de passe : l'invitation
+                est alors mise en avant plutôt que rangée dans un réglage. Tant
+                qu'il n'en définit pas un, perdre l'accès à son compte Google
+                lui ferait perdre celui-ci.
+            #}
+            {% set sansMotDePasse = not app.user.aUnMotDePasse %}
+            <a href="{{ path('app_espace_client_mot_de_passe') }}"
+               class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold
+                      transition {{ sansMotDePasse
+                        ? 'bg-primary text-on-primary hover:brightness-110'
+                        : 'border-2 border-outline-variant text-on-surface hover:bg-surface-container-high' }}">
+                <span class="material-symbols-outlined text-[20px]">{{ sansMotDePasse ? 'add_moderator' : 'lock' }}</span>
+                {{ sansMotDePasse ? 'Définir un mot de passe' : 'Changer mon mot de passe' }}
+            </a>
+        </div>
+    </section>
+
+    <section class="py-10 sm:py-14">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+
+            {# --- Où vous en êtes ---------------------------------------- #}
+            <div class="mb-8 grid gap-4 sm:grid-cols-3">
+                <div class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5">
+                    <p class="text-label-sm uppercase tracking-wider text-on-surface-variant">Total facturé</p>
+                    <p class="mt-1 font-headline text-2xl font-bold text-on-surface">
+                        {{ bilan.totalDu|number_format(0, ',', ' ') }}
+                        <span class="text-sm font-normal text-on-surface-variant">FCFA</span>
+                    </p>
+                </div>
+                <div class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5">
+                    <p class="text-label-sm uppercase tracking-wider text-on-surface-variant">Déjà réglé</p>
+                    <p class="mt-1 font-headline text-2xl font-bold text-primary">
+                        {{ bilan.totalPaye|number_format(0, ',', ' ') }}
+                        <span class="text-sm font-normal text-on-surface-variant">FCFA</span>
+                    </p>
+                </div>
+                <div class="rounded-2xl border p-5 {{ bilan.estSolde
+                        ? 'border-outline-variant bg-surface-container-lowest'
+                        : 'border-secondary/40 bg-secondary-fixed/30' }}">
+                    <p class="text-label-sm uppercase tracking-wider text-on-surface-variant">Reste à régler</p>
+                    <p class="mt-1 font-headline text-2xl font-bold {{ bilan.estSolde ? 'text-on-surface' : 'text-secondary' }}">
+                        {{ bilan.soldeRestant|number_format(0, ',', ' ') }}
+                        <span class="text-sm font-normal text-on-surface-variant">FCFA</span>
+                    </p>
+                    {% if bilan.ensemble.aDesReglementsEnAttente %}
+                        <p class="mt-1 text-xs text-on-surface-variant">
+                            {{ bilan.ensemble.totalEnAttente|number_format(0, ',', ' ') }} F en attente de confirmation.
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# --- Les dossiers -------------------------------------------- #}
+            <div class="grid gap-5 lg:grid-cols-3">
+                {{ espace.dossier('Mes commandes', commandes, 'app_espace_client_commande', 'pole-marche',
+                    'Aucune commande pour l\'instant.') }}
+                {{ espace.dossier('Mes prestations', prestations, 'app_espace_client_prestation', 'pole-prestation',
+                    'Aucune prestation pour l\'instant.') }}
+                {{ espace.dossier('Mes réservations', reservations, 'app_espace_client_reservation', 'pole-location',
+                    'Aucune réservation pour l\'instant.') }}
+            </div>
+
+            {# --- Documents ------------------------------------------------ #}
+            <section class="mt-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
+                <h2 class="mb-4 font-headline text-base font-bold text-on-surface">Mes devis et factures</h2>
+
+                {% if documents is empty %}
+                    <p class="text-sm text-on-surface-variant">Aucun document émis à ce jour.</p>
+                {% else %}
+                    <div class="defilement-doux -mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-outline-variant">
+                                    <th class="py-2 pr-3 text-label-sm uppercase tracking-wider text-on-surface-variant">Numéro</th>
+                                    <th class="py-2 pr-3 text-label-sm uppercase tracking-wider text-on-surface-variant">Type</th>
+                                    <th class="py-2 pr-3 text-label-sm uppercase tracking-wider text-on-surface-variant">Émis le</th>
+                                    <th class="py-2 pr-3 text-right text-label-sm uppercase tracking-wider text-on-surface-variant">Montant</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline-variant">
+                                {% for document in documents %}
+                                    <tr>
+                                        <td class="py-2.5 pr-3 font-mono text-xs font-semibold">{{ document.numero }}</td>
+                                        <td class="py-2.5 pr-3">{{ document.type.libelle }}</td>
+                                        <td class="py-2.5 pr-3 whitespace-nowrap">{{ document.dateEmission|date('d/m/Y') }}</td>
+                                        <td class="py-2.5 pr-3 text-right whitespace-nowrap font-semibold">
+                                            {{ document.totalTtc|number_format(0, ',', ' ') }} F
+                                        </td>
+                                        <td class="py-2.5 text-right">
+                                            <a class="font-semibold text-primary hover:underline"
+                                               href="{{ path('app_espace_client_document', {id: document.id}) }}">PDF</a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </section>
+
+            <div class="mt-8 flex flex-wrap gap-3">
+                <a href="{{ path('app_site_demande_commande') }}"
+                   class="inline-flex items-center gap-2 rounded-xl bg-pole-marche px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">
+                    <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span> Nouvelle commande
+                </a>
+                <a href="{{ path('app_site_demande_prestation') }}"
+                   class="inline-flex items-center gap-2 rounded-xl bg-pole-prestation px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">
+                    <span class="material-symbols-outlined text-[18px]">note_add</span> Demander un devis
+                </a>
+                <a href="{{ path('app_site_demande_reservation') }}"
+                   class="inline-flex items-center gap-2 rounded-xl bg-pole-location px-5 py-2.5 text-sm font-bold text-white hover:brightness-110">
+                    <span class="material-symbols-outlined text-[18px]">directions_car</span> Réserver un véhicule
+                </a>
+            </div>
+        </div>
+    </section>
+{% endblock %}

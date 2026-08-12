@@ -1,12 +1,383 @@
-{% extends 'base.html.twig' %}
+{#
+    Page publique du pôle Marché — reprise de la maquette
+    `p_le_march_d_tails_du_service.html`.
 
-{% block title %}Pôle Marché — Metho Services{% endblock %}
+    Le contenu, la mise en page et les textes sont ceux de la maquette. Seules
+    les destinations changent : la maquette pointe partout vers `#`, un site qui
+    fonctionne pointe vers ses formulaires.
 
-{% block body %}
-    <h1 class="page-title">Pôle Marché</h1>
-    <p class="page-lead">Appels d'offres, marchés publics et privés, suivi des dossiers.</p>
+    L'en-tête et le pied de page de cette maquette ne sont pas repris. Elle
+    porte les siens, différents de ceux de la maquette d'accueil, et un site n'a
+    qu'une coquille : c'est celle de l'accueil qui fait foi (voir
+    site/base.html.twig). Sa barre de navigation basse, en revanche, y a été
+    versée — la maquette d'accueil n'en proposait aucune.
 
-    <div class="card">
-        <p>Module à implémenter : entités, formulaires et vues du pôle Marché.</p>
-    </div>
+    ─────────────────────────────────────────────────────────────────────────
+     LA TARIFICATION VIENT DU CATALOGUE
+
+     La maquette annonçait une « commission de collecte (15 %) » et des frais de
+     livraison « à partir de 1.500 FCFA », puis chiffrait un panier sur cette
+     base. L'application ne facture rien de tel, et publier ces montants
+     revenait à annoncer un prix que la caisse aurait démenti.
+
+     Le bloc tarifaire décrit désormais le modèle réel (voir
+     docs/finance-marche.md) :
+
+      • le **budget confié** est l'argent du client. Il est dépensé sur
+        justificatifs pour son compte, et le reliquat lui est rendu — ce n'est
+        jamais un revenu ;
+      • les **frais de service** sont l'unique rémunération de l'agence. Un
+        montant fixe, lu dans le catalogue des formules et figé au dépôt ;
+      • il n'existe **aucun frais de livraison distinct**.
+
+     Le total de la simulation est calculé par MarcheFinanceService — celui-là
+     même qui chiffre les commandes réelles. Le site et la caisse ne peuvent
+     donc pas annoncer deux montants différents.
+
+     Modifier une formule dans le back office change cette page au rechargement
+     suivant : il n'y a pas deux vérités à tenir d'accord.
+    ─────────────────────────────────────────────────────────────────────────
+#}
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Marché Metho Services - Vos courses livrées{% endblock %}
+
+{% block contenu %}
+<div class="vitrine">
+
+    {# --- Hero Section --------------------------------------------------- #}
+    <section class="relative h-[716px] flex items-center overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <div class="w-full h-full bg-cover bg-center"
+                 role="img"
+                 aria-label="Étal de marché ivoirien débordant de fruits et légumes tropicaux sous le soleil du matin."
+                 data-alt="A lush and vibrant close-up shot of an authentic Ivorian market stall filled with fresh tropical fruits and vegetables. Bright red tomatoes, green plantains, and yellow mangoes are arranged artistically under warm, golden West African sunlight. The visual style is premium and high-definition, reflecting a modern corporate aesthetic with rich saturation and soft natural depth of field. The atmosphere is bustling yet clean and organized, emphasizing abundance and freshness in a professional light-mode environment."
+                 style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuASIZd5xkeB6hdSe7j9CLPKQ8ylxxx2OizFsa5izbC6xah2Iv-n3iZ3YrU_xKexeSR2HmUG1w5nJK6tMYJSei0nPihpeRuPdFHbgLpRIPevAb2kJXV7RBpviXuYeprGDHpXD7SW4_kGL1AM2UqbCHGvZcX90gh2AbvzZTGYcOycgeuienJZtUQG7fjxb5sGo10dup-jMgCibz0GVp3VK5VRqOFgG6nhGIjOnCz-2LfvdqIHIt9a4LA3')"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent"></div>
+        </div>
+        <div class="relative z-10 px-margin-mobile lg:px-margin-desktop max-w-7xl mx-auto w-full">
+            <div class="max-w-2xl text-white">
+                <span class="inline-block px-4 py-1 rounded-full bg-secondary text-white font-label-sm text-label-sm mb-stack-lg">POLE MARCHÉ</span>
+                <h1 class="font-display-lg text-display-lg-mobile md:text-display-lg mb-stack-lg leading-tight">On fait vos courses <br>pour vous.</h1>
+                <p class="text-body-lg font-body-lg opacity-90 mb-8 max-w-lg">Gagnez du temps et évitez la cohue des marchés. Nous sélectionnons les meilleurs produits locaux et les livrons directement à votre porte.</p>
+                <div class="flex flex-wrap gap-base">
+                    {#
+                        La maquette fait descendre ce bouton vers les catégories
+                        plutôt que d'aller droit au formulaire : le visiteur voit
+                        d'abord ce qu'on lui achète. Ce cheminement est conservé,
+                        les cartes de catégories menant ensuite au formulaire.
+                    #}
+                    <a class="bg-secondary text-white px-8 py-4 rounded-xl font-bold flex items-center gap-2 hover:translate-y-[-4px] transition-all shadow-lg active:scale-95"
+                       href="#categories">
+                        Passer ma commande maintenant
+                        <span class="material-symbols-outlined" data-icon="shopping_basket">shopping_basket</span>
+                    </a>
+                    <a class="bg-white/10 backdrop-blur-md border-2 border-white text-white px-8 py-4 rounded-xl font-bold hover:bg-white hover:text-primary transition-all active:scale-95"
+                       href="#how-it-works">
+                        Comment ça marche ?
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# --- Value Proposition / How it Works (Bento Layout) ------------------ #}
+    <section class="py-24 px-margin-mobile lg:px-margin-desktop max-w-7xl mx-auto" id="how-it-works">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+            <div class="md:col-span-8 bg-surface-container-low rounded-3xl p-stack-lg flex flex-col justify-between border border-outline-variant service-border-market">
+                <div>
+                    <h2 class="font-headline-md text-headline-md text-primary mb-stack-md">Qualité garantie à chaque panier</h2>
+                    <p class="text-on-surface-variant max-w-xl">Nos agents experts parcourent les marchés d'Abidjan dès l'aube pour dénicher les produits les plus frais. Nous appliquons des standards de sélection rigoureux pour la viande, le poisson et les primeurs.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-base mt-8">
+                    <div class="flex flex-col items-center text-center p-4">
+                        <span class="material-symbols-outlined text-4xl text-secondary mb-2" data-icon="verified_user">verified_user</span>
+                        <span class="font-bold">Sélection Premium</span>
+                    </div>
+                    <div class="flex flex-col items-center text-center p-4">
+                        <span class="material-symbols-outlined text-4xl text-secondary mb-2" data-icon="speed">speed</span>
+                        <span class="font-bold">Livraison Rapide</span>
+                    </div>
+                    <div class="flex flex-col items-center text-center p-4">
+                        <span class="material-symbols-outlined text-4xl text-secondary mb-2" data-icon="eco">eco</span>
+                        <span class="font-bold">Zéro Stress</span>
+                    </div>
+                </div>
+            </div>
+            <div class="md:col-span-4 bg-primary text-on-primary rounded-3xl p-stack-lg relative overflow-hidden">
+                <div class="relative z-10 h-full flex flex-col justify-center text-center">
+                    <h3 class="font-headline-md text-headline-md mb-4">1500+</h3>
+                    <p class="font-body-md">Ménages ivoiriens nous font confiance chaque mois pour leurs courses hebdomadaires.</p>
+                    <div class="mt-8 flex justify-center -space-x-4" aria-hidden="true">
+                        <div class="w-12 h-12 rounded-full border-4 border-primary bg-slate-300"></div>
+                        <div class="w-12 h-12 rounded-full border-4 border-primary bg-slate-400"></div>
+                        <div class="w-12 h-12 rounded-full border-4 border-primary bg-slate-500"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# --- Categories Grid -------------------------------------------------- #}
+    <section class="py-24 bg-surface-bright" id="categories">
+        <div class="px-margin-mobile lg:px-margin-desktop max-w-7xl mx-auto w-full">
+            <div class="text-center mb-16">
+                <h2 class="font-headline-md text-headline-md text-primary">Tout le marché dans votre mobile</h2>
+                <p class="text-on-surface-variant">Parcourez nos catégories et composez votre liste personnalisée.</p>
+            </div>
+
+            {#
+                Les quatre catégories de la maquette sont illustratives : le pôle
+                Marché ne tient aucun catalogue d'articles — le client dicte sa
+                liste en texte libre (voir CommandeMarche::listeCourses). Chaque
+                carte mène donc au formulaire de commande, ce que la maquette
+                laissait entendre avec son curseur « pointer ».
+            #}
+            {% set categories = [
+                {
+                    titre: 'Légumes & Fruits',
+                    texte: 'Primeurs de saison, bananes, ignames et plus.',
+                    alt: 'Légumes frais vus de dessus : épinards, carottes et aubergines.',
+                    data_alt: 'A detailed overhead shot of vibrant fresh vegetables including deep green spinach, bright orange carrots, and purple eggplants on a clean light grey surface. The lighting is crisp and modern, emphasizing the natural textures and vivid colors of the produce in a high-tech corporate UI style.',
+                    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAnLBphKseGcSz8dzmqwSxCE9iEXZ-Fr2G3751EW-iAGcBKrI39LJLblV0SERuB9b9Jl-TKceEAZrbPBjOtZX4V0oualMoyi2LCrP7Bd79T-JlHrese0MFiwC6qlkbMMcvFgft_VUIf94NsPC51PEpGHXuJkt8gOtm8ykc_qLBlxSk6Pnxu55GogaZrmBI08wANEB7-_wOD5ezgV-0Puqif5O-2GGyGW18xy6v4SAXzfYERBOTQmA9O'
+                },
+                {
+                    titre: 'Viandes & Poissons',
+                    texte: 'Bœuf, poulet, carpes et fruits de mer frais.',
+                    alt: 'Pièces de viande et poissons frais présentés sur glace.',
+                    data_alt: 'A professional presentation of premium cuts of raw meat and fresh Atlantic fish arranged on a bed of ice in a modern butcher shop setting. The color palette features rich deep reds and silvery oceanic tones, illuminated by cool white gallery-style lighting. The aesthetic is clean, trustworthy, and high-quality.',
+                    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuByXE2D9OgebSdgBowjNZk3E18WkBUr1FrCG08RZI7SJ6ecuKeJRcljveeOgBz_H0Z0UcO5PxOUUY_y52DAWFq9JlpqxWAT1JbwfV0EMb-1Nj8jBxmXXfKBZdxhNYzMmy_IdpYd5BcuWG1llWfBfp4up3FyLqRgfALvwSJll8Yx4tfa4GTvv47aK-ppH1ihQLDvgkYPs9IjV439rvP0OBlfrAKVy3WzhL9GGe43l60nDQi6bYES-VAw'
+                },
+                {
+                    titre: 'Épicerie & Sec',
+                    texte: 'Riz, huile, épices traditionnelles et céréales.',
+                    alt: 'Étagère de garde-manger : sacs de riz, huile de palme et épices en bocaux.',
+                    data_alt: 'An organized pantry shelf featuring authentic West African grocery staples like sacks of rice, bottles of premium palm oil, and various spices in glass jars. The layout is minimalist and neat, using a soft warm color palette with accents of emerald green, creating a professional and inviting retail feel.',
+                    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBVdonAHVq3MGAIbvyr-PPvY-xcWllIX2P-Mxrd85dTl_--icD3NkAfrRwiWAVFYzWHGH-U_bOYSFG682Hr3Uck-KbzL61G2JflieQLzsHUdfa-pYRLjw6d3T5tONiAbTLSnbLyjNyNh3MZp-UkbjBVbxKkPfJ9AmTLS9dvwpii0tQPDzYHE4HN0_6qj5ysz7pcJex-lNF8tdq2ZloO8mbRbcpJYnYVOirTQ4ij2CibTJjjZi10lOHK'
+                },
+                {
+                    titre: 'Produits Locaux',
+                    texte: 'Attiéké frais, pâtes d\'arachide et artisanat.',
+                    alt: 'Produits locaux : savons naturels, miel en bocaux et beurre de karité.',
+                    data_alt: 'A variety of colorful organic local products like natural soaps, honey in glass jars, and shea butter arranged on a wooden surface with a soft blurred market background. The lighting is bright and cheerful, emphasizing the community and local energy of the Ivorian economy in a modern design framework.',
+                    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAC_sgrrNl7knaueLEfJJcXFAsG1leBLg8EHD_iwCwyMKyglfj1R9zXjXhbNHccK7JzozEvwyWkw9JkSeUrBWP0kgvkUWv8bS2x3jY0jkzmgGd0OA201orXfOX2YLfubJyntqhKHzXzlv71-34mdgWcxouCYPF90_n6fNlsTySQrPvvB1mp2FRbA2ycX7q4IAjCYyaDxWl04fBpx58_xpSF1nAcCj_l3sIjprBmuDVb2vyOsxe_hjKX'
+                }
+            ] %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+                {% for categorie in categories %}
+                    <a class="group block bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer service-border-market"
+                       href="{{ path('app_site_demande_commande') }}">
+                        <div class="h-48 overflow-hidden">
+                            <div class="w-full h-full bg-cover bg-center group-hover:scale-110 transition-transform duration-500"
+                                 role="img"
+                                 aria-label="{{ categorie.alt }}"
+                                 data-alt="{{ categorie.data_alt }}"
+                                 style="background-image: url('{{ categorie.image }}')"></div>
+                        </div>
+                        <div class="p-stack-lg">
+                            <h3 class="font-bold text-lg mb-2">{{ categorie.titre }}</h3>
+                            <p class="text-sm text-on-surface-variant">{{ categorie.texte }}</p>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    {# --- Pricing Section -------------------------------------------------- #}
+    {#
+        Bloc tarifaire de la maquette, alimenté par le catalogue réel.
+
+        Les trois cartes décrivent le modèle tel que l'application l'applique
+        (voir docs/finance-marche.md) : le budget confié est l'argent du client,
+        dépensé sur justificatifs et rendu au franc près ; les frais de service
+        sont l'unique revenu de l'agence, et ils sont figés au dépôt.
+
+        Le total de la simulation est calculé par MarcheFinanceService, celui-là
+        même qui chiffre les commandes réelles — le site ne peut donc pas
+        annoncer un montant que la caisse démentirait.
+    #}
+    <section class="py-24 px-margin-mobile lg:px-margin-desktop max-w-7xl mx-auto w-full" id="tarifs">
+        <div class="bg-surface-container rounded-[40px] p-stack-lg md:p-16 flex flex-col md:flex-row gap-16 items-center">
+            <div class="flex-1">
+                <h2 class="font-headline-md text-headline-md text-primary mb-6">Tarification Claire &amp; Transparente</h2>
+                <p class="text-body-lg text-on-surface-variant mb-8">Pas de mauvaise surprise. Vous payez le prix réel du marché, plus une petite contribution pour notre service d'excellence.</p>
+                <div class="space-y-6">
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span class="material-symbols-outlined text-primary" data-icon="receipt">receipt</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold">Prix du Marché</h4>
+                            <p class="text-sm text-on-surface-variant">Nous vous fournissons les tickets de caisse ou reçus originaux pour chaque achat.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span class="material-symbols-outlined text-secondary" data-icon="shopping_cart_checkout">shopping_cart_checkout</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold">
+                                Frais de service
+                                {%- if formules|length %} :
+                                    {{ formules|reduce((min, f) => min is null or f.montant < min ? f.montant : min)|number_format(0, ',', '.') }} FCFA
+                                {%- endif %}
+                            </h4>
+                            <p class="text-sm text-on-surface-variant">
+                                Notre seule rémunération. Un montant fixe, connu avant que le collecteur ne parte,
+                                et figé au dépôt : une évolution ultérieure de notre grille reste sans effet sur
+                                votre commande.
+                            </p>
+                            {% if formules|length > 1 %}
+                                <ul class="mt-3 space-y-1.5 text-sm">
+                                    {% for formule in formules %}
+                                        <li class="flex items-baseline justify-between gap-3">
+                                            <span class="text-on-surface-variant">{{ formule.libelle }}</span>
+                                            <span class="whitespace-nowrap font-semibold text-on-surface">
+                                                {{ formule.montant|number_format(0, ',', '.') }} F
+                                            </span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span class="material-symbols-outlined text-slate-700" data-icon="local_shipping">local_shipping</span>
+                        </div>
+                        <div>
+                            <h4 class="font-bold">Livraison comprise</h4>
+                            <p class="text-sm text-on-surface-variant">
+                                Aucun frais de livraison en supplément. Ce qui n'a pas été dépensé de votre budget
+                                vous est rendu au franc près, justificatifs à l'appui.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if simulation %}
+                <div class="w-full md:w-[400px] bg-white rounded-3xl p-8 shadow-2xl relative">
+                    <div class="absolute -top-4 -right-4 bg-secondary text-white px-4 py-2 rounded-lg font-bold rotate-12">Prix juste</div>
+                    <h3 class="font-bold text-xl mb-6 border-b pb-4">Ce que vous remettez</h3>
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between text-sm">
+                            <span>Budget confié <span class="text-on-surface-variant">(exemple)</span></span>
+                            <span class="font-medium">{{ simulation.budget|number_format(0, ',', '.') }} FCFA</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span>{{ simulation.formule.libelle }}</span>
+                            <span class="font-medium">{{ simulation.frais|number_format(0, ',', '.') }} FCFA</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pt-4 border-t border-dashed">
+                        <span class="font-bold text-lg">À remettre au comptoir</span>
+                        <span class="text-primary font-bold text-2xl">{{ simulation.total|number_format(0, ',', '.') }} FCFA</span>
+                    </div>
+                    <p class="mt-4 text-xs text-on-surface-variant">
+                        Le budget reste le vôtre : il est dépensé pour votre compte, et le reliquat vous est rendu.
+                        Seuls les {{ simulation.frais|number_format(0, ',', '.') }} FCFA de frais de service nous reviennent.
+                    </p>
+                    <a class="block w-full mt-6 bg-primary text-white py-4 rounded-xl font-bold text-center active:scale-95 transition-all"
+                       href="{{ path('app_site_demande_commande') }}">Passer ma commande</a>
+                </div>
+            {% else %}
+                <div class="w-full md:w-[400px] bg-white rounded-3xl p-8 shadow-2xl text-center">
+                    <span class="material-symbols-outlined mb-3 block text-4xl text-outline-variant">sell</span>
+                    <p class="text-sm text-on-surface-variant">
+                        Nos frais de service sont en cours d'actualisation.
+                        <a class="font-semibold text-primary hover:underline"
+                           href="{{ path('app_site_demande_commande') }}">Déposez votre demande</a>
+                        : nous vous les indiquons avant tout engagement.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    {# --- Testimonials ----------------------------------------------------- #}
+    <section class="py-24 bg-surface-bright overflow-hidden">
+        <div class="px-margin-mobile lg:px-margin-desktop max-w-7xl mx-auto w-full">
+            <div class="flex justify-between items-end mb-12">
+                <div>
+                    <h2 class="font-headline-md text-headline-md text-primary">Ils nous font confiance</h2>
+                    <p class="text-on-surface-variant">L'expérience Metho Services racontée par nos clients.</p>
+                </div>
+                {#
+                    Les deux flèches de la maquette. La bande défile déjà au
+                    doigt et à la molette (`overflow-x-auto snap-x`) ; elles
+                    doublent ce geste à la souris — voir assets/vitrine.js.
+                #}
+                <div class="flex gap-2">
+                    <button class="p-3 border-2 border-outline-variant rounded-full hover:border-primary transition-colors active:scale-90"
+                            type="button" data-defilement="-1" aria-label="Témoignages précédents">
+                        <span class="material-symbols-outlined" data-icon="chevron_left">chevron_left</span>
+                    </button>
+                    <button class="p-3 border-2 border-outline-variant rounded-full hover:border-primary transition-colors active:scale-90"
+                            type="button" data-defilement="1" aria-label="Témoignages suivants">
+                        <span class="material-symbols-outlined" data-icon="chevron_right">chevron_right</span>
+                    </button>
+                </div>
+            </div>
+
+            {% set temoignages = [
+                {
+                    citation: 'Un gain de temps incroyable. Les légumes sont toujours bien frais, comme si je les avais choisis moi-même. Je recommande vivement le service Marché.',
+                    auteur: 'Marie-Claire K.'
+                },
+                {
+                    citation: 'Le service client est très réactif. J\'avais oublié un article dans ma commande, ils ont pu l\'ajouter à la dernière minute. Très pro !',
+                    auteur: 'Jean-Philippe T.'
+                },
+                {
+                    citation: 'Enfin une solution fiable pour mes courses hebdomadaires. La transparence des prix avec les reçus originaux fait toute la différence.',
+                    auteur: 'Aïcha B.'
+                }
+            ] %}
+
+            <div class="flex gap-gutter overflow-x-auto pb-8 snap-x no-scrollbar" data-carrousel>
+                {% for temoignage in temoignages %}
+                    <figure class="min-w-[320px] md:min-w-[400px] bg-white p-8 rounded-3xl shadow-sm snap-start border border-outline-variant">
+                        <div class="flex gap-1 text-secondary mb-4" role="img" aria-label="Noté 5 sur 5">
+                            {% for i in 1..5 %}
+                                <span class="material-symbols-outlined" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+                            {% endfor %}
+                        </div>
+                        <blockquote class="font-body-md mb-6 italic">"{{ temoignage.citation }}"</blockquote>
+                        <figcaption class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full bg-slate-200" aria-hidden="true"></div>
+                            <div>
+                                <h5 class="font-bold">{{ temoignage.auteur }}</h5>
+                                <p class="text-xs text-on-surface-variant">L'expérience Metho Services racontée par nos clients.</p>
+                            </div>
+                        </figcaption>
+                    </figure>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    {# --- Final CTA -------------------------------------------------------- #}
+    <section class="py-24 px-margin-mobile lg:px-margin-desktop text-center">
+        <div class="max-w-3xl mx-auto bg-primary rounded-[32px] p-12 text-on-primary relative overflow-hidden shadow-2xl">
+            <div class="relative z-10">
+                <h2 class="font-display-lg text-display-lg-mobile md:text-headline-md mb-6">Prêt à libérer votre emploi du temps ?</h2>
+                <p class="text-body-lg mb-10 opacity-90">Confiez vos courses à Metho Services et profitez de ce qui compte vraiment pour vous.</p>
+                <div class="flex flex-col sm:flex-row gap-base justify-center">
+                    <a class="bg-secondary text-white px-10 py-5 rounded-2xl font-bold text-lg hover:scale-105 transition-transform shadow-xl"
+                       href="{{ path('app_site_demande_commande') }}">
+                        Passer ma commande
+                    </a>
+                    <a class="bg-transparent border-2 border-on-primary text-on-primary px-10 py-5 rounded-2xl font-bold text-lg hover:bg-white hover:text-primary transition-all"
+                       href="#tarifs">
+                        Voir les tarifs
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
 {% endblock %}

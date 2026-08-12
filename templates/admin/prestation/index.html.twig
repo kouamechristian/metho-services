@@ -1,0 +1,78 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Prestations{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('PRESTATION_CREATE') %}
+        {{ ui.lien(path('app_admin_prestation_new'), 'Nouveau devis', 'note_add', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Prestations',
+        'Du devis à la facturation : communication, infographie, audiovisuel, événementiel.'
+    ) }}
+
+    {{ ui.debut_filtres(path('app_admin_prestation_index')) }}
+        {% set optionsStatuts = [] %}
+        {% for statut in statuts %}
+            {% set optionsStatuts = optionsStatuts|merge([{
+                valeur: statut.value,
+                libelle: statut.libelle ~ ' (' ~ (repartition[statut.value] ?? 0) ~ ')'
+            }]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('statut', 'Statut', optionsStatuts, statutFiltre ? statutFiltre.value : '',
+            'Tous (' ~ repartition|reduce((t, n) => t + n, 0) ~ ')') }}
+
+        {% set optionsTypes = [] %}
+        {% for type in types %}
+            {% set optionsTypes = optionsTypes|merge([{valeur: type.value, libelle: type.libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('type', 'Type', optionsTypes, typeFiltre ? typeFiltre.value : '', 'Tous les types') }}
+    {{ ui.fin_filtres(path('app_admin_prestation_index')) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'N°', 'Client', 'Type', {libelle: 'Statut', aligne: 'center'}, 'Date prévue', 'Agent',
+            {libelle: 'Tarif', aligne: 'right'},
+            {libelle: 'Livrables', aligne: 'center'},
+            ''
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for prestation in prestations %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-3 font-semibold">
+                        <a class="text-primary hover:underline"
+                           href="{{ path('app_admin_prestation_show', {id: prestation.id}) }}">{{ prestation.id }}</a>
+                    </td>
+                    <td class="px-4 py-3">{{ prestation.client.nom }}</td>
+                    <td class="px-4 py-3">{{ ui.pole('prestation', prestation.type.libelle) }}</td>
+                    <td class="px-4 py-3 text-center">
+                        {{ ui.badge_statut(prestation.statut.libelle, prestation.statut.couleur) }}
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-on-surface-variant">
+                        {{ prestation.datePrevue ? prestation.datePrevue|date('d/m/Y H:i') : '—' }}
+                    </td>
+                    <td class="px-4 py-3 text-on-surface-variant">
+                        {{ prestation.agentAffecte ? prestation.agentAffecte.nomComplet : '—' }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold text-primary">
+                        {{ prestation.montant|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-center whitespace-nowrap text-on-surface-variant">
+                        {% set remis = prestation.livrables|filter(l => l.estLivre)|length %}
+                        {{ prestation.livrables|length ? remis ~ ' / ' ~ prestation.livrables|length : '—' }}
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <a class="text-sm text-on-surface-variant hover:text-primary"
+                           href="{{ path('app_admin_prestation_show', {id: prestation.id}) }}">Suivi</a>
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(9, 'Aucune prestation pour ces critères.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau('Montants en FCFA, figés à l\'établissement du devis.') }}
+{% endblock %}

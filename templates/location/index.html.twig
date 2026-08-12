@@ -1,12 +1,390 @@
-{% extends 'base.html.twig' %}
+{#
+    Page publique du pôle Location — reprise de la maquette
+    `p_le_location_d_tails_du_service.html`.
 
-{% block title %}Pôle Location de véhicules — Metho Services{% endblock %}
+    La mise en page, les couleurs et les textes sont ceux de la maquette. Deux
+    blocs sont en revanche alimentés par l'application plutôt que figés :
 
-{% block body %}
-    <h1 class="page-title">Pôle Location de véhicules</h1>
-    <p class="page-lead">Flotte, réservations, contrats et entretien.</p>
+     • le module « Réservation Rapide », qui est le vrai formulaire de recherche
+       de disponibilité ;
+     • la flotte, qui est le parc réel.
 
-    <div class="card">
-        <p>Module à implémenter : entités, formulaires et vues du pôle Location.</p>
-    </div>
+    L'en-tête et le pied de page de cette maquette ne sont pas repris : elle
+    porte les siens, différents des trois autres, et un site n'a qu'une
+    coquille (voir site/base.html.twig).
+
+    ─────────────────────────────────────────────────────────────────────────
+     POURQUOI LA FLOTTE VIENT DE LA BASE
+
+     La maquette présente trois véhicules nommés — Camry Hybrid, Prado TXL,
+     Mercedes S-Class — avec leurs prix. Ce n'est pas de l'habillage : c'est
+     une affirmation sur ce que l'agence possède. Un visiteur qui demande la
+     Mercedes s'entendra répondre qu'elle n'existe pas.
+
+     Les cartes sont donc alimentées par les véhicules réellement disponibles,
+     dans le dessin de la maquette. Trois écarts en découlent, tous dictés par
+     ce que le modèle contient :
+
+      • **la photo** — le parc en a une, mais elle n'est servie que sous
+        `/admin` (habilitation VEHICULE_VIEW). Ne rien publier de l'exploitation
+        est une décision antérieure, inscrite dans LocationController ; les
+        illustrations de la maquette sont donc conservées et choisies par
+        catégorie. À remplacer par de vraies photos commerciales ;
+      • **bagages et motorisation** — la maquette les affiche, l'entité
+        Vehicule ne les porte pas. Remplacés par la catégorie et
+        l'immatriculation, qui existent ;
+      • **le prix par carte** — il ne se déduit pas du véhicule : il vient de
+        la grille tarifaire (voir docs/tarification.md). C'est donc le tarif
+        journalier le plus bas du catalogue qui est annoncé, en « à partir de ».
+    ─────────────────────────────────────────────────────────────────────────
+
+    ─────────────────────────────────────────────────────────────────────────
+     LA GRILLE TARIFAIRE VIENT DU CATALOGUE
+
+     La maquette annonçait des prix dégressifs par catégorie (Berlines Éco, SUV
+     Standard, Luxe Premium) sur trois paliers de durée. L'application ne
+     tarife pas ainsi, et publier ces montants revenait à annoncer un prix qui
+     n'aurait pas été appliqué :
+
+      • une formule n'est pas rattachée à une catégorie de véhicule — elle vaut
+        pour le pôle entier ;
+      • un tarif « par jour » n'accepte pas de paliers (voir
+        TypeTarif::acceptePaliers()) : il se multiplie par le nombre de jours
+        entamés, sans dégressivité.
+
+     Le tableau liste donc les formules publiées. Les colonnes de durée sont
+     conservées, mais leurs montants sont calculés à partir du tarif réel, et
+     non écrits à la main.
+
+     Modifier une formule dans le back office change cette page au rechargement
+     suivant : il n'y a pas deux vérités à tenir d'accord.
+    ─────────────────────────────────────────────────────────────────────────
+#}
+{% extends 'site/base.html.twig' %}
+
+{% block title %}Service Location - Metho Services{% endblock %}
+
+{% block contenu %}
+<div class="vitrine vitrine-location">
+<main class="max-w-7xl mx-auto px-margin-mobile lg:px-margin-desktop py-12">
+
+    {# --- Hero Section with Rapid Booking Module --------------------------- #}
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter mb-20 items-center">
+        <div class="lg:col-span-7">
+            <h1 class="font-display-lg text-display-lg-mobile md:text-display-lg text-primary mb-stack-lg">Explorez la Côte d'Ivoire en toute liberté.</h1>
+            <p class="text-body-lg text-on-surface-variant mb-12 max-w-2xl">De la berline élégante au SUV robuste, découvrez notre flotte de prestige adaptée à tous vos besoins professionnels et personnels à Abidjan et partout ailleurs.</p>
+            {# Service Badges #}
+            <div class="flex flex-wrap gap-stack-md">
+                <span class="bg-primary/10 text-primary px-4 py-2 rounded-full font-label-sm text-label-sm flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">check_circle</span> Sans chauffeur
+                </span>
+                <span class="bg-secondary/10 text-secondary px-4 py-2 rounded-full font-label-sm text-label-sm flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">person</span> Chauffeur VIP
+                </span>
+                <span class="bg-tertiary/10 text-tertiary px-4 py-2 rounded-full font-label-sm text-label-sm flex items-center gap-2">
+                    <span class="material-symbols-outlined text-sm">flight_takeoff</span> Transfert Aéroport
+                </span>
+            </div>
+        </div>
+        <div class="lg:col-span-5">
+            <div class="glass-card p-gutter rounded-xl tonal-shadow" id="reserver">
+                <h3 class="font-headline-md text-headline-md text-on-surface mb-stack-lg flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">calendar_today</span> Réservation Rapide
+                </h3>
+
+                {#
+                    Formulaire réel : il part en GET vers la page de réservation,
+                    qui cherche les véhicules libres sur la période.
+
+                    La maquette prévoyait une case « Avec chauffeur
+                    professionnel ». La recherche ne filtre pas là-dessus — le
+                    chauffeur se choisit à la réservation, une fois le véhicule
+                    retenu. Le champ « Places minimum », lui, existe et rend
+                    service : c'est lui qui occupe la ligne.
+                #}
+                {{ form_start(recherche, {attr: {class: 'space-y-stack-lg champs-devis'}}) }}
+                    <div>{{ form_row(recherche.categorie) }}</div>
+                    <div class="grid grid-cols-2 gap-stack-md">
+                        <div>{{ form_row(recherche.du) }}</div>
+                        <div>{{ form_row(recherche.au) }}</div>
+                    </div>
+                    <div>{{ form_row(recherche.places) }}</div>
+                    <button class="w-full bg-primary text-on-primary py-4 rounded-lg font-bold text-lg hover:shadow-lg active:scale-[0.98] transition-all"
+                            type="submit">
+                        Vérifier la disponibilité
+                    </button>
+                {{ form_end(recherche) }}
+            </div>
+        </div>
+    </section>
+
+    {# --- Fleet Grid -------------------------------------------------------- #}
+    <section class="mb-24" id="flotte">
+        <div class="flex justify-between items-end mb-12">
+            <div>
+                <span class="text-primary font-bold tracking-widest uppercase text-xs">Notre Flotte</span>
+                <h2 class="font-headline-md text-headline-md mt-2">Choisissez votre confort</h2>
+            </div>
+            {#
+                Les deux flèches de la maquette. La flotte est une grille, non
+                une bande défilante : elles n'ont rien à faire défiler.
+                Conservées telles quelles, à brancher le jour où le parc
+                dépassera ce qu'un écran peut montrer.
+            #}
+            <div class="flex gap-2">
+                <button class="p-2 border border-outline rounded-full hover:bg-surface-container transition-colors"
+                        type="button" aria-label="Véhicules précédents">
+                    <span class="material-symbols-outlined">chevron_left</span>
+                </button>
+                <button class="p-2 border border-outline rounded-full hover:bg-surface-container transition-colors"
+                        type="button" aria-label="Véhicules suivants">
+                    <span class="material-symbols-outlined">chevron_right</span>
+                </button>
+            </div>
+        </div>
+
+        {#
+            Illustrations de la maquette, réparties par catégorie. Ce ne sont pas
+            les photos du parc — voir la note de tête.
+        #}
+        {% set illustrations = {
+            'berline': 'https://lh3.googleusercontent.com/aida-public/AB6AXuC3SQ5rNDnxXAO0rlI29notgZ72RQYdu7HoaOqPYG1wCIuAq8zIT5nrklbTUPv8KbKsAptRQzTYyphLbwmmGkmU_kHFoSvi8RokjMdcmMAaGqCcfZNQsOgCEjzb0oBQ-81DsvF4U9SmEkjWAnHr7tPjNSHEP8TXHRi5mtHdi3Fu9uavRMQvJnVZgfaLKLoK6QNzuXZ-YjopdAj7Qx3zbluQccLJkRnADxnJ9n2hml33_ju4NGGsNzeT',
+            'suv': 'https://lh3.googleusercontent.com/aida-public/AB6AXuCNbvj8oJUvTP6Sb3WJTQvbVScrEOCfWHzG2963mlF6bEEx9PLmn-Wk5RTiNavEhv9WKBdFMp4DEC5f7VrrRxUsVH7MoN3pkV7W8kCk6QNHMEMM7Esqq2MvROlpuofzILfkTX7bD246WZfvkWvgfi9s9o3WQHnqvY7Htsdn0Ar0_qDoZPM8GJuRl3u2QbJSLECJ3FGnVjhfqke-S5MuV_ZwBP-btjQfwL7L0MOv8DHRlYs8NQ-DtuiB',
+            'defaut': 'https://lh3.googleusercontent.com/aida-public/AB6AXuDDxIS3IcLoVHR5beH6dMUThQz5b1ipExuFWgF7vUxjlkhPJEz6bc0RbyKew2sv-yP53doxxDWajk5rKtM5mbjgcxLyzN9ZajQtVcJGtutR53PnFz3VD6n0LqZ0wnSY8aOHDV1dnYW0qLEvsWiLIf0G1e8_deLbIjzG3mClp6TlnpaHAf_J1b87mF4qxXTzuDT3oPYGzBeHsRMsVZr4eTgkrhyetdoEiL8Bw4X5s_ncLPFOgVXgk_MG'
+        } %}
+
+        {% if vehicules is empty %}
+            <div class="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-12 text-center">
+                <span class="material-symbols-outlined mb-3 block text-4xl text-outline-variant">directions_car</span>
+                <p class="text-on-surface-variant">
+                    Tous nos véhicules sont actuellement en location.
+                    <a class="font-semibold text-primary hover:underline" href="#reserver">Indiquez vos dates</a>
+                    : nous vous dirons ce qui se libère.
+                </p>
+            </div>
+        {% else %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+                {% for vehicule in vehicules %}
+                    {% set categorie = vehicule.categorie.value %}
+                    {# Le segment « luxe » de la maquette porte un filet doré. #}
+                    {% set luxe = categorie in ['bus', 'minibus'] %}
+
+                    <article class="bg-surface-container-lowest rounded-xl overflow-hidden tonal-shadow {{ luxe ? 'luxury-card-border' : 'car-card-border' }} group">
+                        <div class="h-64 bg-surface-container-high relative overflow-hidden">
+                            <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                 alt="Illustration de la catégorie {{ vehicule.categorie.libelle }}."
+                                 loading="lazy"
+                                 src="{{ illustrations[categorie]|default(illustrations.defaut) }}">
+                            <span class="absolute top-4 left-4 {{ luxe ? 'bg-secondary' : 'bg-primary' }} text-on-primary px-3 py-1 rounded font-label-sm text-label-sm">
+                                {{ vehicule.categorie.libelle }}
+                            </span>
+                        </div>
+                        <div class="p-gutter">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 class="font-headline-md text-headline-md">{{ vehicule.marque }} {{ vehicule.modele }}</h3>
+                                    <p class="text-on-surface-variant">{{ vehicule.categorie.libelle }} • {{ vehicule.immatriculation }}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-4 mb-6 border-y border-outline-variant py-4">
+                                <div class="flex items-center gap-1 text-on-surface-variant">
+                                    <span class="material-symbols-outlined {{ luxe ? 'text-secondary' : 'text-primary' }}">person</span>
+                                    <span class="text-sm font-medium">{{ vehicule.nombrePlaces }}</span>
+                                </div>
+                                <div class="flex items-center gap-1 text-on-surface-variant">
+                                    <span class="material-symbols-outlined {{ luxe ? 'text-secondary' : 'text-primary' }}">directions_car</span>
+                                    <span class="text-sm font-medium">{{ vehicule.categorie.libelle }}</span>
+                                </div>
+                                <div class="flex items-center gap-1 text-on-surface-variant">
+                                    <span class="material-symbols-outlined {{ luxe ? 'text-secondary' : 'text-primary' }}">check_circle</span>
+                                    <span class="text-sm font-medium">Disponible</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    {% if tarifMinimal %}
+                                        <span class="text-sm text-on-surface-variant">À partir de</span>
+                                        <p class="text-xl font-bold {{ luxe ? 'text-secondary' : 'text-primary' }}">
+                                            {{ tarifMinimal|number_format(0, ',', '.') }} FCFA
+                                            <span class="text-sm font-normal text-on-surface-variant">/ jour</span>
+                                        </p>
+                                    {% else %}
+                                        <span class="text-sm text-on-surface-variant">Tarif sur demande</span>
+                                    {% endif %}
+                                </div>
+                                <a class="bg-surface-container-high {{ luxe ? 'hover:bg-secondary' : 'hover:bg-primary' }} hover:text-on-primary p-3 rounded-lg transition-colors block"
+                                   href="{{ path('app_site_demande_reservation') }}"
+                                   aria-label="Réserver {{ vehicule.marque }} {{ vehicule.modele }}">
+                                    <span class="material-symbols-outlined">arrow_forward</span>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    {# --- Service Options - Bento Grid Style -------------------------------- #}
+    <section class="mb-24">
+        <h2 class="font-headline-md text-headline-md mb-stack-lg text-center">Options de services personnalisées</h2>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter h-auto md:h-[500px]">
+            <div class="md:col-span-2 md:row-span-2 glass-card rounded-xl p-gutter flex flex-col justify-end relative overflow-hidden group border-l-4 border-primary">
+                <img class="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition-transform duration-700"
+                     alt="Chauffeur en costume tenant la portière d'une berline, sur fond d'immeubles d'Abidjan."
+                     data-alt="A professional chauffeur in a crisp suit standing beside a black luxury car door, holding it open. The background is a blurred cityscape of Abidjan with modern high-rises. Soft, high-key lighting creates a professional, trustworthy atmosphere. The composition emphasizes reliability and premium service in a modern corporate setting."
+                     loading="lazy"
+                     src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIcXX1XVl8dEWuLMCTJK9MWi0S20bkZxcUeYsvLO1njiJpbmxF95j-NWMFlfise0LmKL_xwIhuZ_vvj23DTcUc_DMPDQNot6Xp4XPSHqc_wgfyomX0FrrpI5HFWJ0W2VyGkgSzin7sEU6sz_FRDWejLsu1z0wwCVwlyG9tEVurnFYFWfH2-9_TeNWzdFknZNUqJKEC3oQzRgRVqe0dT_hJdPJdWEZqbT1DN2ZKrqt7ipW0xG8KuBEh">
+                <div class="relative z-10">
+                    <span class="material-symbols-outlined text-primary text-4xl mb-4">verified_user</span>
+                    <h3 class="font-headline-md text-headline-md mb-2">Location avec Chauffeur</h3>
+                    <p class="text-on-surface-variant mb-6">Confiez le volant à nos experts. Discrétion, ponctualité et connaissance parfaite du terrain pour vos déplacements stratégiques.</p>
+                    <ul class="space-y-2">
+                        <li class="flex items-center gap-2 font-medium"><span class="material-symbols-outlined text-primary text-sm">check</span> Chauffeurs bilingues</li>
+                        <li class="flex items-center gap-2 font-medium"><span class="material-symbols-outlined text-primary text-sm">check</span> Service 24h/24</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="md:col-span-2 glass-card rounded-xl p-gutter flex items-center gap-gutter border-l-4 border-secondary">
+                <div class="bg-secondary/10 p-4 rounded-full">
+                    <span class="material-symbols-outlined text-secondary text-4xl">flight_takeoff</span>
+                </div>
+                <div>
+                    <h3 class="font-headline-md text-headline-md mb-1">Transfert Aéroport</h3>
+                    <p class="text-on-surface-variant">Accueil VIP à l'Aéroport Félix-Houphouët-Boigny et transport direct vers votre destination.</p>
+                </div>
+            </div>
+            <div class="md:col-span-2 glass-card rounded-xl p-gutter flex items-center gap-gutter border-l-4 border-tertiary">
+                <div class="bg-tertiary/10 p-4 rounded-full">
+                    <span class="material-symbols-outlined text-tertiary text-4xl">calendar_month</span>
+                </div>
+                <div>
+                    <h3 class="font-headline-md text-headline-md mb-1">Longue Durée (LLD)</h3>
+                    <p class="text-on-surface-variant">Des tarifs dégressifs et une maintenance incluse pour vos besoins sur plusieurs mois.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# --- Pricing Table ----------------------------------------------------- #}
+    {#
+        Grille tarifaire, alimentée par le catalogue réel.
+
+        La maquette annonçait des prix dégressifs par catégorie sur trois
+        paliers de durée. Le modèle ne sait pas exprimer cela : une formule
+        n'est pas rattachée à une catégorie de véhicule, et un tarif « par
+        jour » n'accepte pas de paliers (voir TypeTarif::acceptePaliers()) — il
+        se multiplie par le nombre de jours entamés, sans dégressivité.
+
+        Le tableau liste donc les formules publiées, avec pour chacune son mode
+        de calcul et son montant. Les colonnes de durée sont remplacées par un
+        exemple chiffré sur trois durées, calculé — et non écrit à la main —
+        pour montrer ce que donne réellement la multiplication.
+    #}
+    <section class="mb-24" id="tarifs">
+        <div class="bg-surface-container-low rounded-2xl p-8 md:p-12">
+            <div class="text-center mb-12">
+                <h2 class="font-headline-md text-headline-md text-primary mb-2">Grille Tarifaire Transparente</h2>
+                <p class="text-on-surface-variant">
+                    Le tarif est figé à la réservation : une évolution ultérieure de notre grille
+                    reste sans effet sur une location déjà engagée.
+                </p>
+            </div>
+
+            {% if formules is empty %}
+                <div class="rounded-xl border border-dashed border-outline-variant bg-surface-container-lowest p-8 text-center">
+                    <span class="material-symbols-outlined mb-2 block text-3xl text-outline-variant">sell</span>
+                    <p class="text-sm text-on-surface-variant">
+                        Nos tarifs de location sont en cours d'actualisation.
+                        <a class="font-semibold text-primary hover:underline"
+                           href="{{ path('app_site_demande_reservation') }}">Indiquez vos dates</a>
+                        : nous vous chiffrons votre location avant tout engagement.
+                    </p>
+                </div>
+            {% else %}
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="text-left border-b border-outline-variant">
+                                <th class="py-4 px-6 font-headline-md text-sm uppercase tracking-wider text-on-surface-variant" scope="col">Formule</th>
+                                <th class="py-4 px-6 font-headline-md text-sm uppercase tracking-wider text-on-surface-variant" scope="col">Tarif</th>
+                                <th class="py-4 px-6 font-headline-md text-sm uppercase tracking-wider text-on-surface-variant" scope="col">3 jours</th>
+                                <th class="py-4 px-6 font-headline-md text-sm uppercase tracking-wider text-on-surface-variant" scope="col">7 jours</th>
+                                <th class="py-4 px-6 font-headline-md text-sm uppercase tracking-wider text-on-surface-variant" scope="col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-on-surface">
+                            {% for formule in formules %}
+                                {% set parJour = formule.typeTarif.value == 'par_jour' %}
+                                <tr class="border-b border-outline-variant hover:bg-white/50 transition-colors">
+                                    <td class="py-6 px-6">
+                                        <span class="font-bold">{{ formule.libelle }}</span>
+                                        {% if formule.description %}
+                                            <span class="block text-sm font-normal text-on-surface-variant">{{ formule.description }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-6 px-6 whitespace-nowrap">
+                                        {{ formule.montant|number_format(0, ',', '.') }} F
+                                        <span class="block text-xs text-on-surface-variant">
+                                            {{ parJour ? 'par jour' : formule.typeTarif.libelle|lower }}
+                                        </span>
+                                    </td>
+                                    {#
+                                        Exemples calculés par le gabarit à partir du même montant :
+                                        une location « par jour » se facture au jour entamé, sans
+                                        dégressivité. Les autres modes ne dépendent pas de la durée.
+                                    #}
+                                    <td class="py-6 px-6 text-primary font-medium whitespace-nowrap">
+                                        {{ parJour ? (formule.montant * 3)|number_format(0, ',', '.') ~ ' F' : '—' }}
+                                    </td>
+                                    <td class="py-6 px-6 whitespace-nowrap">
+                                        {{ parJour ? (formule.montant * 7)|number_format(0, ',', '.') ~ ' F' : '—' }}
+                                    </td>
+                                    <td class="py-6 px-6">
+                                        <a class="text-primary font-bold hover:underline"
+                                           href="{{ path('app_site_demande_reservation') }}">Réserver</a>
+                                    </td>
+                                </tr>
+
+                                {# Paliers, pour les modes de calcul qui en acceptent. #}
+                                {% for palier in formule.paliersActifs %}
+                                    <tr class="border-b border-outline-variant/50 text-sm">
+                                        <td class="py-3 px-6 pl-12 text-on-surface-variant">↳ {{ palier.libelle }}</td>
+                                        <td class="py-3 px-6 font-semibold whitespace-nowrap" colspan="4">
+                                            {{ palier.montant|number_format(0, ',', '.') }} F
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="mt-6 text-xs text-on-surface-variant">
+                    Montants en francs CFA. La journée est comptée entamée : une location de trois heures
+                    se facture une journée. La caution éventuelle est consignée puis rendue au retour du
+                    véhicule — elle ne fait pas partie du tarif.
+                </p>
+            {% endif %}
+        </div>
+    </section>
+
+    {# --- CTA Section ------------------------------------------------------- #}
+    <section class="bg-primary text-on-primary rounded-2xl p-12 relative overflow-hidden text-center tonal-shadow">
+        <div class="relative z-10">
+            <h2 class="font-display-lg text-display-lg-mobile md:text-display-lg mb-stack-lg">Prêt à prendre la route ?</h2>
+            <p class="text-body-lg mb-12 max-w-xl mx-auto opacity-90">Réservez votre véhicule en moins de 2 minutes et bénéficiez de notre assistance routière 24/7 partout en Côte d'Ivoire.</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-stack-lg">
+                <a class="bg-secondary-container text-on-secondary-container px-12 py-4 rounded-xl font-bold text-lg hover:scale-105 transition-transform"
+                   href="{{ path('app_site_demande_reservation') }}">Vérifier la disponibilité</a>
+                {# La maquette prévoit un appel téléphonique : à remplacer par le
+                   numéro de l'agence dès qu'il sera arrêté. #}
+                <a class="border-2 border-on-primary text-on-primary px-12 py-4 rounded-xl font-bold text-lg hover:bg-on-primary hover:text-primary transition-all"
+                   href="tel:+2252700000000">Nous appeler maintenant</a>
+            </div>
+        </div>
+    </section>
+
+</main>
+</div>
 {% endblock %}

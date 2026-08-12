@@ -1,0 +1,146 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}{{ formule.libelle }}{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('TARIF_MANAGE') %}
+        {{ ui.lien(path('app_admin_formule_edit', {id: formule.id}), 'Modifier', 'edit', 'secondaire') }}
+        <form method="post" action="{{ path('app_admin_formule_delete', {id: formule.id}) }}"
+              onsubmit="return confirm('Supprimer définitivement cette formule et tout son historique de prix ? Pour une formule déjà utilisée, préférez la désactivation.');">
+            <input type="hidden" name="_token" value="{{ csrf_token('supprimer' ~ formule.id) }}">
+            {{ ui.bouton('Supprimer', 'delete', 'danger') }}
+        </form>
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_formule_index'), 'Retour à la grille tarifaire') }}
+
+    <div class="mb-6">
+        <div class="flex flex-wrap items-center gap-3">
+            <h2 class="font-headline text-2xl font-bold text-on-surface">{{ formule.libelle }}</h2>
+            {{ ui.badge(formule.actif ? 'Active' : 'Inactive', formule.actif ? 'succes' : 'neutre') }}
+            {{ ui.pole(formule.pole.value, formule.pole.libelle) }}
+        </div>
+        <p class="mt-1 text-sm text-on-surface-variant">{{ formule.typeTarif.libelle }}</p>
+    </div>
+
+    <div class="mb-6 max-w-2xl">
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold text-on-surface">Paramétrage</h3>
+            {% set lignes = [
+                {libelle: 'Montant de base',
+                 valeur: '<strong>' ~ formule.montant|number_format(0, ',', ' ') ~ ' FCFA</strong>', html: true},
+                {libelle: 'Pôle', valeur: formule.pole.libelle},
+                {libelle: 'Type de tarif', valeur: formule.typeTarif.libelle}
+            ] %}
+            {% if formule.description %}
+                {% set lignes = lignes|merge([{libelle: 'Description', valeur: formule.description|nl2br}]) %}
+            {% endif %}
+            {{ ui.fiche(lignes) }}
+        </section>
+    </div>
+
+    {# --- Paliers ---------------------------------------------------------- #}
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h3 class="font-headline text-base font-bold text-on-surface">Paliers</h3>
+        {% if is_granted('TARIF_MANAGE') and formule.accepteDesPaliers %}
+            {{ ui.lien(path('app_admin_palier_new', {id: formule.id}), 'Ajouter un palier', 'add', 'secondaire') }}
+        {% endif %}
+    </div>
+
+    {% if not formule.accepteDesPaliers %}
+        <p class="text-sm text-on-surface-variant">
+            Le type « {{ formule.typeTarif.libelle }} » n'utilise pas de paliers : le montant de base
+            s'applique tel quel.
+        </p>
+    {% else %}
+        {{ ui.debut_tableau() }}
+            {{ ui.entetes([
+                {libelle: 'Ordre', aligne: 'right'}, 'Libellé',
+                {libelle: 'Montant', aligne: 'right'},
+                'Bornes' ~ (formule.typeTarif.uniteBornes ? ' (' ~ formule.typeTarif.uniteBornes ~ ')' : ''),
+                {libelle: 'État', aligne: 'center'},
+                ''
+            ]) }}
+            <tbody class="divide-y divide-outline-variant">
+                {% for palier in formule.paliers %}
+                    <tr class="transition-colors hover:bg-surface-container-low {{ palier.actif ? '' : 'opacity-70' }}">
+                        <td class="px-4 py-3 text-right text-on-surface-variant">{{ palier.position }}</td>
+                        <td class="px-4 py-3 font-semibold">{{ palier.libelle }}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            {{ palier.montant|number_format(0, ',', ' ') }} FCFA
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-on-surface-variant">
+                            {% if palier.valeurMin is null and palier.valeurMax is null %}
+                                choix manuel
+                            {% else %}
+                                {{ palier.valeurMin ?? '−∞' }} → {{ palier.valeurMax ?? '+∞' }}
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            {{ ui.badge(palier.actif ? 'Actif' : 'Inactif', palier.actif ? 'succes' : 'neutre') }}
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            {% if is_granted('TARIF_MANAGE') %}
+                                <div class="flex items-center justify-end gap-3">
+                                    <a class="text-sm text-on-surface-variant hover:text-primary"
+                                       href="{{ path('app_admin_palier_edit', {id: palier.id}) }}">Modifier</a>
+                                    <form method="post" action="{{ path('app_admin_palier_delete', {id: palier.id}) }}"
+                                          onsubmit="return confirm('Supprimer ce palier et son historique de prix ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('supprimer-palier' ~ palier.id) }}">
+                                        <button type="submit"
+                                                class="text-sm text-on-surface-variant underline-offset-2 hover:text-error hover:underline">
+                                            Supprimer
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    {{ ui.vide(6, 'Aucun palier : le montant de base s\'applique.') }}
+                {% endfor %}
+            </tbody>
+        {{ ui.fin_tableau() }}
+    {% endif %}
+
+    {# --- Historique -------------------------------------------------------- #}
+    <h3 class="mb-1 mt-6 font-headline text-base font-bold text-on-surface">Historique des prix</h3>
+    <p class="mb-3 text-sm text-on-surface-variant">
+        Chaque ligne est une période pendant laquelle un montant a été appliqué.
+        La période sans date de fin est celle en vigueur.
+    </p>
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'Cible', {libelle: 'Montant', aligne: 'right'}, 'Appliqué à partir du', 'Jusqu\'au'
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for periode in historique %}
+                <tr class="transition-colors hover:bg-surface-container-low
+                           {{ periode.estEnVigueur ? 'bg-primary/5' : '' }}">
+                    <td class="px-4 py-3">{{ periode.cible }}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold">
+                        {{ periode.montant|number_format(0, ',', ' ') }} FCFA
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap text-on-surface-variant">
+                        {{ periode.dateDebut|date('d/m/Y H:i') }}
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        {% if periode.dateFin %}
+                            <span class="text-on-surface-variant">{{ periode.dateFin|date('d/m/Y H:i') }}</span>
+                        {% else %}
+                            {{ ui.badge('en vigueur', 'succes') }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(4, 'Aucun historique.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(
+        'Un montant appliqué n\'est jamais réécrit : les dossiers conclus sous une ancienne période gardent leur prix.'
+    ) }}
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Paiements{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Règlements reçus',
+        'Écran de suivi. Un statut de paiement ne se corrige pas à la main : il vient de la caisse ou de la passerelle.'
+    ) }}
+
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {% for moyen in moyens %}
+            {{ ui.tuile(
+                moyen.libelle,
+                (totauxParMoyen[moyen.value] ?? 0)|number_format(0, ',', ' '),
+                'FCFA encaissés',
+                moyen.value == 'especes' ? 'payments' : 'smartphone',
+                moyen.value == 'especes' ? 'outline' : 'primary'
+            ) }}
+        {% endfor %}
+    </div>
+
+    {% if enAttente|length %}
+        <div class="mb-5 flex items-start gap-3 rounded-md border border-secondary/30 bg-secondary-fixed/40 px-4 py-3 text-sm">
+            <span class="material-symbols-outlined text-[20px]">hourglass_top</span>
+            <span>
+                <strong>{{ enAttente|length }} règlement(s) en attente</strong> de confirmation par l'opérateur.
+                Ils ne réduisent aucun solde tant qu'ils ne sont pas confirmés.
+            </span>
+        </div>
+    {% endif %}
+
+    {{ ui.debut_filtres(path('app_admin_paiement_index')) }}
+        {{ ui.filtre_champ('q', 'Recherche', recherche, 'search', 'Référence ou client') }}
+        {% set optionsStatuts = [] %}
+        {% for statut in statuts %}
+            {% set optionsStatuts = optionsStatuts|merge([{valeur: statut.value, libelle: statut.libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('statut', 'Statut', optionsStatuts, statutFiltre ? statutFiltre.value : '', 'Tous les statuts') }}
+        {% set optionsMoyens = [] %}
+        {% for moyen in moyens %}
+            {% set optionsMoyens = optionsMoyens|merge([{valeur: moyen.value, libelle: moyen.libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('moyen', 'Moyen', optionsMoyens, moyenFiltre ? moyenFiltre.value : '', 'Tous les moyens') }}
+    {{ ui.fin_filtres(path('app_admin_paiement_index')) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'Date', 'Dossier', 'Client', 'Type', 'Moyen',
+            {libelle: 'Montant', aligne: 'right'},
+            {libelle: 'Statut', aligne: 'center'},
+            ''
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for paiement in paiements %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-3 whitespace-nowrap">{{ paiement.date|date('d/m/Y') }}</td>
+                    <td class="px-4 py-3">
+                        {% set dossier = paiement.reglable %}
+                        {% if paiement.commandeMarche %}
+                            {{ ui.pole('marche', 'Marché') }}
+                            <a class="ml-1 text-primary hover:underline"
+                               href="{{ path('app_admin_marche_show', {id: paiement.commandeMarche.id}) }}">n° {{ paiement.commandeMarche.id }}</a>
+                        {% elseif paiement.prestation %}
+                            {{ ui.pole('prestation', 'Prestation') }}
+                            <a class="ml-1 text-primary hover:underline"
+                               href="{{ path('app_admin_prestation_show', {id: paiement.prestation.id}) }}">n° {{ paiement.prestation.id }}</a>
+                        {% elseif paiement.reservation %}
+                            {{ ui.pole('location', 'Location') }}
+                            <a class="ml-1 text-primary hover:underline"
+                               href="{{ path('app_admin_reservation_show', {id: paiement.reservation.id}) }}">n° {{ paiement.reservation.id }}</a>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-on-surface-variant">{{ paiement.client ? paiement.client.nom : '—' }}</td>
+                    <td class="px-4 py-3">
+                        {{ ui.badge(paiement.type.libelle, paiement.estFondsClient ? 'alerte' : 'neutre') }}
+                    </td>
+                    <td class="px-4 py-3">
+                        {{ paiement.moyen.libelle }}
+                        {% if paiement.referenceTransaction %}
+                            <br><span class="font-mono text-xs text-outline">{{ paiement.referenceTransaction }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold">
+                        {{ paiement.montant|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        {{ ui.badge_statut(paiement.statut.libelle, paiement.statut.couleur) }}
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <a class="text-sm text-on-surface-variant hover:text-primary"
+                           href="{{ path('app_admin_paiement_show', {id: paiement.id}) }}">Détail</a>
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(8, 'Aucun règlement pour ces critères.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(
+        'Montants en FCFA. Les sommes marquées « Budget confié » appartiennent au client : elles ne sont pas un revenu.'
+    ) }}
+{% endblock %}

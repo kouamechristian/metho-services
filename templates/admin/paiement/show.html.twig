@@ -1,0 +1,88 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Règlement n°{{ paiement.id }}{% endblock %}
+
+{% block contenu %}
+    {{ ui.retour(path('app_admin_paiement_index'), 'Retour aux paiements') }}
+
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h2 class="font-headline text-2xl font-bold">
+                {{ paiement.montant|number_format(0, ',', ' ') }} <span class="text-base font-normal">FCFA</span>
+            </h2>
+            <p class="mt-1 text-sm text-on-surface-variant">
+                {{ paiement.moyen.libelle }} · {{ paiement.type.libelle }}
+                · reçu le {{ paiement.date|date('d/m/Y à H:i') }}
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {{ ui.badge_statut(paiement.statut.libelle, paiement.statut.couleur) }}
+            {% if is_granted('PAIEMENT_RECORD') and paiement.passeParUnePasserelle and not paiement.estResolu %}
+                <form method="post" action="{{ path('app_admin_paiement_rafraichir', {id: paiement.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('paiement' ~ paiement.id) }}">
+                    {{ ui.bouton('Interroger l\'opérateur', 'sync', 'primaire') }}
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if paiement.estFondsClient %}
+        <div class="mb-5 flex items-start gap-3 rounded-md border border-secondary/30 bg-secondary-fixed/40 px-4 py-3 text-sm">
+            <span class="material-symbols-outlined text-[20px]">savings</span>
+            <span>
+                <strong>Budget confié.</strong> Cette somme appartient au client : elle lui revient en
+                achats et en monnaie rendue, et n'entre jamais dans le chiffre d'affaires.
+            </span>
+        </div>
+    {% endif %}
+
+    <div class="grid gap-5 lg:grid-cols-2">
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold">Le règlement</h3>
+            {{ ui.fiche([
+                {libelle: 'Montant', valeur: paiement.montant|number_format(0, ',', ' ') ~ ' FCFA'},
+                {libelle: 'Moyen', valeur: paiement.moyen.libelle},
+                {libelle: 'Type', valeur: paiement.type.libelle},
+                {libelle: 'Statut', valeur: paiement.statut.libelle},
+                {libelle: 'Date du mouvement', valeur: paiement.date|date('d/m/Y à H:i')},
+                {libelle: 'Saisi le', valeur: paiement.dateEnregistrement|date('d/m/Y à H:i')},
+                {libelle: 'Résolu le', valeur: paiement.dateResolution
+                    ? paiement.dateResolution|date('d/m/Y à H:i')
+                    : '<span class="text-outline">en attente</span>'}
+            ]) }}
+        </section>
+
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <h3 class="mb-3 font-headline text-base font-bold">Rapprochement</h3>
+            {{ ui.fiche([
+                {libelle: 'Référence opérateur', valeur: paiement.referenceTransaction
+                    ? '<span class="font-mono text-xs">' ~ paiement.referenceTransaction ~ '</span>'
+                    : '<span class="text-outline">aucune — encaissement au comptoir</span>'},
+                {libelle: 'Passerelle', valeur: paiement.passeParUnePasserelle
+                    ? 'oui — suivi automatique'
+                    : 'non'},
+                {libelle: 'Motif d\'échec', valeur: paiement.codeEchec
+                    ? paiement.codeEchec|e
+                    : '<span class="text-outline">—</span>', html: true},
+                {libelle: 'Client', valeur: paiement.client
+                    ? paiement.client.nom|e
+                    : '<span class="text-outline">—</span>', html: true}
+            ]) }}
+
+            {% if paiement.reglable %}
+                <div class="mt-4 border-t border-outline-variant pt-4">
+                    <p class="mb-2 text-label-sm uppercase tracking-wider text-on-surface-variant">Dossier réglé</p>
+                    <p class="text-sm">{{ paiement.reglable }}</p>
+                    {% if paiement.commandeMarche %}
+                        {{ ui.lien(path('app_admin_marche_show', {id: paiement.commandeMarche.id}), 'Ouvrir la commande', 'open_in_new', 'secondaire') }}
+                    {% elseif paiement.prestation %}
+                        {{ ui.lien(path('app_admin_prestation_show', {id: paiement.prestation.id}), 'Ouvrir la prestation', 'open_in_new', 'secondaire') }}
+                    {% elseif paiement.reservation %}
+                        {{ ui.lien(path('app_admin_reservation_show', {id: paiement.reservation.id}), 'Ouvrir la réservation', 'open_in_new', 'secondaire') }}
+                    {% endif %}
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

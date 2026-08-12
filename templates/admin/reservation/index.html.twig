@@ -1,0 +1,102 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Réservations{% endblock %}
+
+{% block barre_actions %}
+    {{ ui.lien(path('app_admin_reservation_calendrier'), 'Calendrier du parc', 'calendar_month', 'secondaire') }}
+    {% if is_granted('RESERVATION_CREATE') %}
+        {{ ui.lien(path('app_admin_reservation_new'), 'Nouvelle réservation', 'add', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Réservations',
+        'De la demande au retour du véhicule. <strong>Un créneau confirmé immobilise le véhicule</strong> : aucune autre réservation ne peut s\'y superposer.'
+    ) }}
+
+    {{ ui.debut_filtres(path('app_admin_reservation_index')) }}
+        {% set optionsStatut = [] %}
+        {% for statut in statuts %}
+            {% set optionsStatut = optionsStatut|merge([{
+                valeur: statut.value,
+                libelle: statut.libelle ~ ' (' ~ (repartition[statut.value] ?? 0) ~ ')'
+            }]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('statut', 'Statut', optionsStatut, statutFiltre ? statutFiltre.value : '',
+            'Tous (' ~ repartition|reduce((t, n) => t + n, 0) ~ ')') }}
+
+        {% set optionsVehicule = [] %}
+        {% for vehicule in vehicules %}
+            {% set optionsVehicule = optionsVehicule|merge([{
+                valeur: vehicule.id,
+                libelle: vehicule.immatriculation ~ ' — ' ~ vehicule.designation
+            }]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('vehicule', 'Véhicule', optionsVehicule,
+            vehiculeFiltre ? vehiculeFiltre.id : '', 'Tout le parc') }}
+    {{ ui.fin_filtres(statutFiltre or vehiculeFiltre ? path('app_admin_reservation_index') : null) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'N°', 'Véhicule', 'Client', 'Période',
+            {libelle: 'Jours', aligne: 'right'},
+            'Chauffeur',
+            {libelle: 'Statut', aligne: 'center'},
+            {libelle: 'Tarif', aligne: 'right'},
+            {libelle: 'Caution', aligne: 'right'},
+            ''
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for reservation in reservations %}
+                <tr class="transition-colors hover:bg-surface-container-low
+                           {{ reservation.statut.value == 'annulee' ? 'opacity-70' : '' }}">
+                    <td class="px-4 py-3 font-semibold">
+                        <a class="text-primary hover:underline"
+                           href="{{ path('app_admin_reservation_show', {id: reservation.id}) }}">{{ reservation.id }}</a>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="font-semibold">{{ reservation.vehicule.immatriculation }}</span><br>
+                        <span class="text-xs text-on-surface-variant">{{ reservation.vehicule.designation }}</span>
+                    </td>
+                    <td class="px-4 py-3">{{ reservation.client.nom }}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        {{ reservation.dateDebut|date('d/m/Y H:i') }}<br>
+                        <span class="text-xs text-on-surface-variant">→ {{ reservation.dateFin|date('d/m/Y H:i') }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-right text-on-surface-variant">{{ reservation.nombreDeJours }}</td>
+                    <td class="px-4 py-3">
+                        {% if reservation.avecChauffeur %}
+                            {{ reservation.chauffeur ? reservation.chauffeur.nomComplet : '—' }}
+                        {% else %}
+                            <span class="text-on-surface-variant">sans chauffeur</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        {{ ui.badge_statut(reservation.statut.libelle, reservation.statut.couleur) }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold text-primary">
+                        {{ reservation.montant|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        {% if reservation.aUneCaution %}
+                            <span class="text-on-surface-variant">{{ reservation.caution.montant|number_format(0, ',', ' ') }}</span><br>
+                            {{ ui.badge_statut(reservation.caution.statut.libelle, reservation.caution.statut.couleur) }}
+                        {% else %}
+                            <span class="text-on-surface-variant">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <a class="text-sm text-on-surface-variant hover:text-primary"
+                           href="{{ path('app_admin_reservation_show', {id: reservation.id}) }}">Suivi</a>
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(10, 'Aucune réservation pour ces critères.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(
+        'Montants en FCFA, figés à l\'enregistrement. <strong>La caution est consignée puis rendue</strong> : elle n\'entre pas dans le chiffre d\'affaires.'
+    ) }}
+{% endblock %}

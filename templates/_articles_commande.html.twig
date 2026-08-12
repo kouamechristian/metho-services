@@ -1,0 +1,157 @@
+{#
+    Le tableau par article, partagé par la fiche du back office et le suivi
+    client — comme la frise d'avancement.
+
+    ─────────────────────────────────────────────────────────────────────────
+     LES DEUX COLONNES DE MONTANT NE SORTENT PAS DU MÊME ENDROIT
+
+     « Estimé » vient de l'article : quantité × prix unitaire attendu. C'est
+     une **prévision**, elle n'entre dans aucun bilan.
+
+     « Réel » vient de la **dépense rattachée**, et de nulle part ailleurs.
+     L'article ne recopie pas le montant, il pointe vers ce qui l'a payé : il
+     n'existe donc qu'un seul chiffre, celui que MarcheFinanceService compte
+     (voir docs/finance-marche.md). Sans cette règle, le tableau afficherait
+     un total que le bilan contredirait, et personne ne saurait lequel croire.
+    ─────────────────────────────────────────────────────────────────────────
+
+    ─────────────────────────────────────────────────────────────────────────
+     LA COLONNE D'ACTIONS SE DÉCIDE TOUTE SEULE
+
+     Elle n'est pas commandée par un paramètre, mais par l'habilitation
+     `MARCHE_COMMANDE_EXECUTER`. Un client ne l'a jamais : la colonne
+     disparaît chez lui sans que le gabarit appelant ait à y penser, et il
+     n'existe pas d'appel maladroit qui la ferait apparaître.
+
+     C'est aussi ce qui permet de garder une seule macro : les boutons vivent
+     ici, avec les chemins et les jetons CSRF qu'ils exigent.
+    ─────────────────────────────────────────────────────────────────────────
+
+    Usage : {% import '_articles_commande.html.twig' as articles %}
+            {{ articles.tableau(commande.articles, estimation) }}
+#}
+{% macro tableau(lignes, estimation) %}
+    {% set actions = lignes|length and is_granted('MARCHE_COMMANDE_EXECUTER', lignes|first.commande) %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead>
+                <tr class="border-b border-outline-variant text-xs uppercase tracking-wider text-on-surface-variant">
+                    <th class="pb-3 font-semibold">Article</th>
+                    <th class="pb-3 font-semibold">Quantité</th>
+                    <th class="pb-3 text-right font-semibold">Estimé</th>
+                    <th class="pb-3 text-right font-semibold">Réel</th>
+                    <th class="pb-3 font-semibold">Statut</th>
+                    {% if actions %}<th class="pb-3"></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+                {% for article in lignes %}
+                    <tr class="transition-colors hover:bg-surface-container-low">
+                        <td class="py-3">
+                            <span class="font-semibold text-on-surface">{{ article.libelle }}</span>
+                            {% if article.precision %}
+                                <span class="block text-xs text-on-surface-variant">{{ article.precision }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 whitespace-nowrap">{{ article.quantiteLisible }}</td>
+                        <td class="py-3 text-right whitespace-nowrap">
+                            {%- if article.estimationLigne is not null -%}
+                                {{ article.estimationLigne|number_format(0, ',', ' ') }}
+                            {%- else -%}
+                                <span class="text-outline">—</span>
+                            {%- endif -%}
+                        </td>
+                        <td class="py-3 text-right whitespace-nowrap font-semibold">
+                            {%- if article.montantReel is not null -%}
+                                <span class="text-primary">{{ article.montantReel|number_format(0, ',', ' ') }}</span>
+                            {%- else -%}
+                                <span class="font-normal text-outline">—</span>
+                            {%- endif -%}
+                        </td>
+                        <td class="py-3 whitespace-nowrap">
+                            {#
+                                Les trois couleurs sont écrites en clair, et non
+                                composées depuis l'énumération : Tailwind ne
+                                génère que ce qu'il lit littéralement.
+                            #}
+                            {% set ton = {
+                                'a_acheter': 'text-outline',
+                                'achete': 'text-primary',
+                                'introuvable': 'text-error'
+                            }[article.statut.value] %}
+                            <span class="inline-flex items-center gap-1 {{ ton }}">
+                                <span class="material-symbols-outlined text-[18px]"
+                                      {% if article.statut.value == 'achete' %}style="font-variation-settings: 'FILL' 1;"{% endif %}>
+                                    {{- article.statut.icone -}}
+                                </span>
+                                {{ article.statut.libelle }}
+                            </span>
+                        </td>
+                        {% if actions %}
+                            <td class="py-3 text-right whitespace-nowrap">
+                                <div class="flex items-center justify-end gap-3">
+                                    {#
+                                        « Introuvable » ne se pose que sur un article
+                                        non soldé : dès qu'une dépense y est rattachée,
+                                        le statut n'est plus une opinion mais un fait
+                                        comptable, et le défaire passe par la
+                                        suppression de la dépense.
+                                    #}
+                                    {% if article.depense is null %}
+                                        <form method="post"
+                                              action="{{ path('app_admin_marche_article_statut', {id: article.id}) }}">
+                                            <input type="hidden" name="_token"
+                                                   value="{{ csrf_token('article' ~ article.id) }}">
+                                            <button type="submit"
+                                                    class="text-xs text-on-surface-variant underline-offset-2
+                                                           hover:text-primary hover:underline">
+                                                {{ article.statut.value == 'introuvable' ? 'Remettre à acheter' : 'Introuvable' }}
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="post"
+                                          action="{{ path('app_admin_marche_article_delete', {id: article.id}) }}"
+                                          onsubmit="return confirm('Retirer cet article de la liste ?');">
+                                        <input type="hidden" name="_token"
+                                               value="{{ csrf_token('article' ~ article.id) }}">
+                                        <button type="submit"
+                                                class="text-xs text-on-surface-variant underline-offset-2
+                                                       hover:text-error hover:underline">
+                                            Retirer
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+            {% if estimation %}
+                <tfoot>
+                    <tr class="border-t border-outline-variant">
+                        <th colspan="2" class="py-3 text-left text-xs uppercase tracking-wider text-on-surface-variant">
+                            Estimation de la liste
+                        </th>
+                        <th class="py-3 text-right whitespace-nowrap font-semibold">
+                            {{ estimation|number_format(0, ',', ' ') }}
+                        </th>
+                        <th colspan="{{ actions ? 3 : 2 }}"></th>
+                    </tr>
+                </tfoot>
+            {% endif %}
+        </table>
+    </div>
+
+    {% if estimation %}
+        <p class="mt-3 text-xs text-on-surface-variant">
+            L'estimation est une prévision de course. Elle n'entre dans aucun décompte :
+            seuls les montants réellement dépensés, appuyés sur un reçu, font le bilan.
+        </p>
+    {% endif %}
+{% endmacro %}
+
+{# Ce qu'on affiche tant que la liste n'a pas été découpée en lignes. #}
+{% macro vide(message) %}
+    <p class="text-sm text-on-surface-variant">{{ message }}</p>
+{% endmacro %}

@@ -1,0 +1,131 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Calendrier du parc{% endblock %}
+
+{% block barre_actions %}
+    {{ ui.lien(path('app_admin_reservation_index'), 'Liste des réservations', 'list', 'secondaire') }}
+    {% if is_granted('RESERVATION_CREATE') %}
+        {{ ui.lien(path('app_admin_reservation_new'), 'Nouvelle réservation', 'add', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Calendrier du parc',
+        'Disponibilité de chaque véhicule, jour par jour. Une case colorée signale une journée occupée : <strong>seules les réservations confirmées ou en cours immobilisent réellement le véhicule.</strong>'
+    ) }}
+
+    {# --- Fenêtre observée ------------------------------------------------- #}
+    <div class="mb-5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+        <form method="get" action="{{ path('app_admin_reservation_calendrier') }}"
+              class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
+            {{ ui.filtre_champ('debut', 'À partir du', debut|date('Y-m-d'), 'date') }}
+
+            <div class="flex min-w-[150px] flex-1 flex-col gap-1">
+                <label for="f-jours" class="text-label-sm uppercase tracking-wider text-on-surface-variant">Fenêtre</label>
+                <select id="f-jours" name="jours"
+                        class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm
+                               focus:border-primary focus:ring-1 focus:ring-primary">
+                    {% for choix in [7, 14, 30, 60] %}
+                        <option value="{{ choix }}" {{ nombreDeJours == choix ? 'selected' : '' }}>{{ choix }} jours</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex items-end">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:brightness-110">
+                    <span class="material-symbols-outlined text-[18px]">calendar_month</span> Afficher
+                </button>
+            </div>
+        </form>
+
+        <div class="mt-4 flex flex-wrap gap-2 border-t border-outline-variant pt-4">
+            {{ ui.lien(
+                path('app_admin_reservation_calendrier', {debut: precedent|date('Y-m-d'), jours: nombreDeJours}),
+                'Période précédente', 'chevron_left', 'secondaire'
+            ) }}
+            {{ ui.lien(path('app_admin_reservation_calendrier'), "Aujourd'hui", 'today', 'secondaire') }}
+            {{ ui.lien(
+                path('app_admin_reservation_calendrier', {debut: suivant|date('Y-m-d'), jours: nombreDeJours}),
+                'Période suivante', 'chevron_right', 'secondaire'
+            ) }}
+        </div>
+    </div>
+
+    {# --- Légende ---------------------------------------------------------- #}
+    <ul class="mb-4 flex flex-wrap gap-4 text-xs text-on-surface-variant">
+        {% for etat, libelle in {
+            'libre': 'Libre',
+            'demande': 'Demande à trancher',
+            'reserve': 'Confirmée',
+            'en_cours': 'En cours',
+            'termine': 'Terminée',
+            'maintenance': 'Maintenance'
+        } %}
+            <li class="inline-flex items-center gap-1.5">
+                <span class="pastille-occupation occupation-{{ etat }}"></span> {{ libelle }}
+            </li>
+        {% endfor %}
+    </ul>
+
+    {# --- La grille --------------------------------------------------------- #}
+    {{ ui.debut_tableau() }}
+        <thead>
+            <tr class="border-b border-outline-variant bg-surface-container-low">
+                <th class="sticky left-0 z-10 w-52 bg-surface-container-low px-3 py-2 text-left
+                           text-label-sm uppercase tracking-wider text-on-surface-variant">Véhicule</th>
+                {% for jour in jours %}
+                    <th class="w-9 px-0 py-1.5 text-center text-[10px] leading-tight
+                               {{ jour == aujourdhui ? 'bg-primary/10 font-bold text-primary' : 'text-on-surface-variant' }}
+                               {{ jour|date('N') in ['6', '7'] ? 'bg-surface-container-high' : '' }}">
+                        <span class="block uppercase">{{ jour|format_datetime(pattern: 'EEEEE', locale: 'fr') }}</span>
+                        <span class="block text-xs font-semibold text-on-surface">{{ jour|date('d') }}</span>
+                        <span class="block">{{ jour|date('m') }}</span>
+                    </th>
+                {% endfor %}
+                <th class="px-3 py-2 text-right text-label-sm uppercase tracking-wider text-on-surface-variant">
+                    Occupation
+                </th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant">
+            {% for ligne in lignes %}
+                <tr>
+                    <th scope="row"
+                        class="sticky left-0 z-10 whitespace-nowrap bg-surface-container-lowest px-3 py-2 text-left">
+                        <a class="font-semibold text-primary hover:underline"
+                           href="{{ path('app_admin_vehicule_show', {id: ligne.vehicule.id}) }}">
+                            {{ ligne.vehicule.immatriculation }}
+                        </a>
+                        <span class="block text-xs font-normal text-on-surface-variant">
+                            {{ ligne.vehicule.designation }}
+                        </span>
+                    </th>
+                    {% for cellule in ligne.jours %}
+                        {% if cellule.reservation %}
+                            <td class="occupation-{{ cellule.etat }} h-9 border-l border-outline-variant/40 p-0">
+                                <a class="block h-9 w-full"
+                                   href="{{ path('app_admin_reservation_show', {id: cellule.reservation.id}) }}"
+                                   title="{{ cellule.reservation.client.nom }} — {{ cellule.reservation.statut.libelle }} ({{ cellule.reservation.periode }})">
+                                    <span class="sr-only">{{ cellule.reservation.client.nom }}</span>
+                                </a>
+                            </td>
+                        {% else %}
+                            <td class="occupation-{{ cellule.etat }} h-9 border-l border-outline-variant/40 p-0"
+                                title="{{ cellule.date|date('d/m/Y') }} — {{ cellule.etat == 'maintenance' ? 'véhicule en maintenance' : 'libre' }}"></td>
+                        {% endif %}
+                    {% endfor %}
+                    <td class="px-3 py-2 text-right whitespace-nowrap font-semibold">{{ ligne.occupation }} %</td>
+                </tr>
+            {% else %}
+                {{ ui.vide(jours|length + 2, 'Le parc est vide.', is_granted('VEHICULE_MANAGE')
+                    ? ui.lien(path('app_admin_vehicule_new'), 'Ajouter un véhicule', 'add', 'primaire')
+                    : null) }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(
+        'Fenêtre affichée : ' ~ fenetre ~ '. <strong>Une location qui s\'achève à minuit ne déborde pas sur le lendemain</strong> : deux locations peuvent donc s\'enchaîner le même jour.'
+    ) }}
+{% endblock %}

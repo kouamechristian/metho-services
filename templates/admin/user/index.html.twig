@@ -1,0 +1,67 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Utilisateurs{% endblock %}
+
+{% block barre_actions %}
+    {% if is_granted('USER_CREATE') %}
+        {{ ui.lien(path('app_admin_user_new'), 'Nouveau compte', 'person_add', 'primaire') }}
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Comptes du personnel',
+        'Un compte ne se supprime pas : il se <strong>désactive</strong>. La suppression emporterait l\'historique des dossiers et des collectes qui lui sont rattachés.'
+    ) }}
+
+    {{ ui.debut_filtres(path('app_admin_user_index')) }}
+        {{ ui.filtre_champ('q', 'Recherche', recherche, 'search', 'Nom ou adresse e-mail') }}
+        {% set optionsRoles = [] %}
+        {% for cle, libelle in roles %}
+            {% set optionsRoles = optionsRoles|merge([{valeur: cle, libelle: libelle}]) %}
+        {% endfor %}
+        {{ ui.filtre_liste('role', 'Rôle', optionsRoles, roleFiltre, 'Tous les rôles') }}
+        {{ ui.filtre_liste('actif', 'État', [
+            {valeur: 'actifs', libelle: 'Actifs'},
+            {valeur: 'inactifs', libelle: 'Désactivés'}
+        ], actifFiltre, 'Tous') }}
+    {{ ui.fin_filtres(path('app_admin_user_index')) }}
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes(['Compte', 'Contact', 'Rôles', {libelle: 'État', aligne: 'center'}, '']) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for compte in comptes %}
+                <tr class="transition-colors hover:bg-surface-container-low {{ compte.actif ? '' : 'opacity-60' }}">
+                    <td class="px-4 py-3">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-container-highest text-xs font-bold text-on-surface-variant">
+                                {{ compte.prenom|slice(0, 1)|upper }}{{ compte.nom|slice(0, 1)|upper }}
+                            </span>
+                            <a class="font-semibold text-primary hover:underline"
+                               href="{{ path('app_admin_user_show', {id: compte.id}) }}">{{ compte.nomComplet }}</a>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-on-surface-variant">
+                        {{ compte.email }}
+                        {% if compte.telephone %}<br><span class="text-xs">{{ compte.telephone }}</span>{% endif %}
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex flex-wrap gap-1">
+                            {% for libelle in compte.libellesRoles %}{{ ui.badge(libelle, 'neutre') }}{% endfor %}
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        {{ ui.badge(compte.actif ? 'Actif' : 'Désactivé', compte.actif ? 'succes' : 'erreur') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <a class="text-sm text-on-surface-variant hover:text-primary"
+                           href="{{ path('app_admin_user_show', {id: compte.id}) }}">Consulter</a>
+                    </td>
+                </tr>
+            {% else %}
+                {{ ui.vide(5, 'Aucun compte ne correspond à ces critères.') }}
+            {% endfor %}
+        </tbody>
+    {{ ui.fin_tableau(comptes|length ~ ' compte(s) affiché(s).') }}
+{% endblock %}

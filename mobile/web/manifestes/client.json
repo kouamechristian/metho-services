@@ -1,0 +1,35 @@
+{
+    "name": "Metho Services",
+    "short_name": "Metho",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#005344",
+    "theme_color": "#005344",
+    "description": "Commandez au marché, demandez une prestation, réservez un véhicule et suivez vos dossiers.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

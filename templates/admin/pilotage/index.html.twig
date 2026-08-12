@@ -1,0 +1,297 @@
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Pilotage{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Pilotage',
+        'Activité des trois pôles sur la période observée. <strong>Le chiffre d\'affaires ne retient que les revenus</strong> : pour le pôle Marché, les frais de service, jamais le budget confié.'
+    ) }}
+
+    {# --- Filtres de période --------------------------------------------- #}
+    <div class="mb-5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+        <div class="mb-4 flex flex-wrap gap-2">
+            {% for cle, libelle in raccourcis %}
+                {{ ui.lien(
+                    path('app_admin_pilotage', {periode: cle}),
+                    libelle, null,
+                    raccourciActif == cle ? 'primaire' : 'secondaire'
+                ) }}
+            {% endfor %}
+        </div>
+
+        <form method="get" action="{{ path('app_admin_pilotage') }}"
+              class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
+            {{ ui.filtre_champ('du', 'Du', du ? du|date('Y-m-d') : '', 'date') }}
+            {{ ui.filtre_champ('au', 'Au', au ? au|date('Y-m-d') : '', 'date') }}
+            <div class="flex items-end gap-2">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:brightness-110">
+                    <span class="material-symbols-outlined text-[18px]">query_stats</span> Afficher
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {# --- Synthèse -------------------------------------------------------- #}
+    <div class="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {{ ui.tuile("Chiffre d'affaires", synthese.chiffreAffaires|number_format(0, ',', ' '),
+            'FCFA · revenus des trois pôles', 'trending_up', 'primary') }}
+        {{ ui.tuile('Fonds clients détenus', synthese.fondsClients|number_format(0, ',', ' '),
+            'budgets et cautions · passif', 'account_balance_wallet', 'tertiary') }}
+        {{ ui.tuile('Dossiers', synthese.nombreDeDossiers,
+            'commandes, prestations et locations', 'folder', 'outline') }}
+        {{ ui.tuile('Occupation du parc', synthese.parc.taux ~ ' %',
+            synthese.parc.joursLoues ~ ' / ' ~ synthese.parc.capacite ~ ' véhicules-jours',
+            'directions_car', synthese.parc.taux < 40 ? 'secondary' : 'primary') }}
+    </div>
+
+    {% if synthese.estVide %}
+        {{ ui.note('Aucun dossier engagé sur cette période.', 'inbox') }}
+    {% endif %}
+
+    {# --- Répartition du chiffre d'affaires ------------------------------- #}
+    <h3 class="mb-3 mt-6 font-headline text-base font-bold text-on-surface">Chiffre d'affaires par pôle</h3>
+
+    {{ ui.debut_tableau() }}
+        {{ ui.entetes([
+            'Pôle', 'Part',
+            {libelle: "Chiffre d'affaires", aligne: 'right'},
+            {libelle: 'Dossiers engagés', aligne: 'right'},
+            {libelle: 'Panier moyen', aligne: 'right'},
+            {libelle: 'Annulations', aligne: 'right'}
+        ]) }}
+        <tbody class="divide-y divide-outline-variant">
+            {% for ligne in synthese.repartitionDuChiffreAffaires %}
+                {% set indicateurs = synthese.pole(ligne.pole) %}
+                <tr class="transition-colors hover:bg-surface-container-low">
+                    <td class="px-4 py-3">{{ ui.pole(ligne.pole.value, ligne.pole.libelle) }}</td>
+                    <td class="w-1/3 px-4 py-3">
+                        <div class="flex items-center gap-2">
+                            {{ ui.barre(ligne.part, 'pole-' ~ ligne.pole.value) }}
+                            <span class="w-12 shrink-0 text-right text-xs text-on-surface-variant">{{ ligne.part }} %</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap font-semibold text-primary">
+                        {{ ligne.montant|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right text-on-surface-variant">
+                        {{ indicateurs.engages }} / {{ indicateurs.total }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap text-on-surface-variant">
+                        {{ indicateurs.panierMoyen|number_format(0, ',', ' ') }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap text-on-surface-variant">
+                        {{ indicateurs.annules }}
+                        {% if indicateurs.annules %}
+                            <span class="text-xs">({{ indicateurs.tauxAnnulation }} %)</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="border-t border-outline-variant bg-surface-container-low">
+                <th class="px-4 py-3 text-left text-label-sm uppercase tracking-wider text-on-surface-variant">Total</th>
+                <th></th>
+                <th class="px-4 py-3 text-right whitespace-nowrap font-semibold">
+                    {{ synthese.chiffreAffaires|number_format(0, ',', ' ') }}
+                </th>
+                <th class="px-4 py-3 text-right font-semibold">{{ synthese.nombreDeDossiers }}</th>
+                <th colspan="2"></th>
+            </tr>
+        </tfoot>
+    {{ ui.fin_tableau() }}
+
+    {{ ui.note(
+        'Un dossier annulé ne produit rien, et un dossier non engagé non plus : un devis en attente
+         d\'acceptation ou une demande de réservation non validée sont des intentions, pas des ventes.
+         Ils sont comptés dans les dossiers, pas dans le chiffre d\'affaires.',
+        'rule'
+    ) }}
+
+    {# --- Évolution mensuelle --------------------------------------------- #}
+    {% if synthese.evolution|length > 1 %}
+        <h3 class="mb-3 mt-6 font-headline text-base font-bold text-on-surface">Évolution du nombre de dossiers</h3>
+
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <div class="defilement-doux overflow-x-auto">
+                <div class="flex h-48 min-w-full items-end gap-2">
+                    {% for mois in synthese.evolution %}
+                        <div class="flex min-w-[34px] flex-1 flex-col items-center gap-1"
+                             title="{{ mois.libelle }} — {{ mois.total }} dossier(s)">
+                            <span class="text-xs font-semibold text-on-surface-variant">{{ mois.total ?: '' }}</span>
+                            <span class="flex w-full flex-1 flex-col-reverse justify-start overflow-hidden rounded-t
+                                         bg-surface-container-low">
+                                {% for pole, nombre in mois.valeurs %}
+                                    {% if nombre %}
+                                        <span class="block w-full bg-pole-{{ pole }}"
+                                              style="height: {{ (100 * nombre / synthese.sommetDeLEvolution)|round }}%"></span>
+                                    {% endif %}
+                                {% endfor %}
+                            </span>
+                            <span class="whitespace-nowrap text-xs text-on-surface-variant">{{ mois.libelle }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <ul class="mt-4 flex flex-wrap gap-4 text-xs text-on-surface-variant">
+                {% for pole, libelle in {'marche': 'Marché', 'prestation': 'Prestations', 'location': 'Location'} %}
+                    <li class="inline-flex items-center gap-1.5">
+                        <span class="pastille-occupation bg-pole-{{ pole }}"></span> {{ libelle }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    {# --- Répartition par statut ------------------------------------------ #}
+    <h3 class="mb-3 mt-6 font-headline text-base font-bold text-on-surface">Dossiers par statut</h3>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+        {% for cle, indicateurs in synthese.poles %}
+            <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+                <h4 class="mb-3 font-headline text-base font-bold text-on-surface">{{ indicateurs.pole.libelle }}</h4>
+                {% if indicateurs.estVide %}
+                    <p class="text-sm text-on-surface-variant">Aucun dossier sur la période.</p>
+                {% else %}
+                    <ul class="space-y-2.5 text-sm">
+                        {% for ligne in indicateurs.repartition %}
+                            {% if ligne.nombre %}
+                                <li>
+                                    <div class="mb-1 flex items-baseline justify-between gap-2">
+                                        <span class="truncate">{{ ligne.libelle }}</span>
+                                        <span class="shrink-0 whitespace-nowrap">
+                                            <strong>{{ ligne.nombre }}</strong>
+                                            <span class="text-xs text-on-surface-variant">{{ ligne.part }} %</span>
+                                        </span>
+                                    </div>
+                                    {{ ui.barre(ligne.part, 'pole-' ~ cle) }}
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+
+    {# --- Parc de véhicules ------------------------------------------------ #}
+    <h3 class="mb-3 mt-6 font-headline text-base font-bold text-on-surface">Occupation du parc</h3>
+
+    {% if synthese.parc.parcVide %}
+        <p class="text-sm text-on-surface-variant">Le parc est vide.</p>
+    {% else %}
+        <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+            <p class="text-sm text-on-surface-variant">
+                <strong class="text-on-surface">{{ synthese.parc.vehicules }}</strong> véhicule(s) ·
+                <strong class="text-on-surface">{{ synthese.parc.jours }}</strong> jour(s) observé(s) ·
+                capacité de <strong class="text-on-surface">{{ synthese.parc.capacite }}</strong> véhicules-jours.
+            </p>
+
+            <div class="mt-4 flex h-4 w-full overflow-hidden rounded-full border border-outline-variant">
+                <span class="occupation-en_cours block h-full" style="width: {{ synthese.parc.taux }}%"
+                      title="Loué : {{ synthese.parc.joursLoues }} véhicules-jours"></span>
+                <span class="occupation-maintenance block h-full" style="width: {{ synthese.parc.tauxImmobilisation }}%"
+                      title="Maintenance : {{ synthese.parc.joursMaintenance }} véhicules-jours"></span>
+                <span class="occupation-libre block h-full" style="width: {{ synthese.parc.tauxDisponibilite }}%"
+                      title="Libre : {{ synthese.parc.joursLibres }} véhicules-jours"></span>
+            </div>
+
+            <ul class="mt-3 flex flex-wrap gap-4 text-xs text-on-surface-variant">
+                <li class="inline-flex items-center gap-1.5">
+                    <span class="pastille-occupation occupation-en_cours"></span> Loué — {{ synthese.parc.taux }} %
+                </li>
+                <li class="inline-flex items-center gap-1.5">
+                    <span class="pastille-occupation occupation-maintenance"></span> Maintenance — {{ synthese.parc.tauxImmobilisation }} %
+                </li>
+                <li class="inline-flex items-center gap-1.5">
+                    <span class="pastille-occupation occupation-libre"></span> Libre — {{ synthese.parc.tauxDisponibilite }} %
+                </li>
+            </ul>
+
+            <p class="mt-4 text-sm text-on-surface-variant">
+                Le taux se compte en <strong>véhicules-jours</strong> : compter les réservations rendrait
+                dix locations d'une journée aussi lourdes que dix locations d'une semaine. Les journées
+                de maintenance restent au dénominateur — les écarter donnerait un taux flatteur qui
+                masquerait précisément le problème.
+            </p>
+        </section>
+    {% endif %}
+
+    {# --- Activité des agents --------------------------------------------- #}
+    <h3 class="mb-3 mt-6 font-headline text-base font-bold text-on-surface">Activité des agents</h3>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+        {% for bloc in [
+            {titre: 'Agents collecteurs', agents: synthese.collecteurs, mesure: 'Budget manié'},
+            {titre: 'Chauffeurs', agents: synthese.chauffeurs, mesure: 'Jours de conduite'}
+        ] %}
+            <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+                <h4 class="mb-3 font-headline text-base font-bold text-on-surface">{{ bloc.titre }}</h4>
+                {% if bloc.agents is empty %}
+                    <p class="text-sm text-on-surface-variant">Aucun agent de ce métier n'est enregistré.</p>
+                {% else %}
+                    <div class="defilement-doux -mx-5 overflow-x-auto px-5">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-outline-variant">
+                                    <th class="py-2 pr-3 text-label-sm uppercase tracking-wider text-on-surface-variant">Agent</th>
+                                    <th class="py-2 pr-3 text-right text-label-sm uppercase tracking-wider text-on-surface-variant">Affectés</th>
+                                    <th class="py-2 pr-3 text-right text-label-sm uppercase tracking-wider text-on-surface-variant">Terminés</th>
+                                    <th class="py-2 pr-3 text-right text-label-sm uppercase tracking-wider text-on-surface-variant">En cours</th>
+                                    <th class="py-2 text-right text-label-sm uppercase tracking-wider text-on-surface-variant">{{ bloc.mesure }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline-variant">
+                                {% for activite in bloc.agents %}
+                                    <tr class="{{ activite.estInactif ? 'opacity-70' : '' }}">
+                                        <td class="py-2.5 pr-3">
+                                            {{ activite.nomComplet }}
+                                            {% if not activite.estDisponible %}
+                                                <span class="text-xs text-on-surface-variant">
+                                                    · {{ activite.agent.disponibilite.libelle|lower }}
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="py-2.5 pr-3 text-right font-semibold">{{ activite.affectes }}</td>
+                                        <td class="py-2.5 pr-3 text-right text-on-surface-variant">
+                                            {{ activite.termines }}
+                                            {% if activite.affectes %}
+                                                <span class="text-xs">({{ activite.tauxAchevement }} %)</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="py-2.5 pr-3 text-right text-on-surface-variant">{{ activite.enCours ?: '—' }}</td>
+                                        <td class="py-2.5 text-right whitespace-nowrap">
+                                            {% if activite.type.value == 'collecteur' %}
+                                                {{ activite.budgetManie|number_format(0, ',', ' ') }}
+                                            {% else %}
+                                                {{ activite.joursDeConduite ?: '—' }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+
+    {{ ui.note(
+        'Ces chiffres mesurent une <strong>charge de travail</strong>, pas un rendement : ils disent
+         qui est sollicité et qui ne l\'est pas, ce dont l\'encadrement a besoin pour répartir. Le
+         nombre de courses dépend d\'abord de ce qu\'on affecte à chacun.',
+        'groups'
+    ) }}
+
+    {{ ui.note(
+        'Période observée : ' ~ periode ~ '. Les dossiers sont rattachés à leur <strong>date
+         d\'engagement</strong> — date de commande, date de devis, date de début de location — et non
+         à leur date d\'achèvement.',
+        'event_note'
+    ) }}
+{% endblock %}

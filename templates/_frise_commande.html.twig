@@ -1,0 +1,72 @@
+{#
+    Frise d'avancement d'une commande Marché, partagée par les deux publics.
+
+    ─────────────────────────────────────────────────────────────────────────
+     POURQUOI UNE SEULE FRISE POUR DEUX ÉCRANS
+
+     Le client suit sa commande depuis son espace, l'agence depuis le back
+     office. C'est le même avancement : le dessiner deux fois garantirait
+     qu'un jour l'un des deux montre une étape que l'autre ignore.
+
+     Les étapes viennent d'App\Enum\StatutCommandeMarche::etapesDeSuivi() —
+     le regroupement des sept statuts internes en quatre repères est une règle
+     métier, elle ne vit pas dans un gabarit.
+    ─────────────────────────────────────────────────────────────────────────
+
+     La teinte suit le pôle du dossier — vert pour Marché, bleu pour les
+     prestations, ardoise pour la location. Les classes étant composées à
+     l'exécution (`bg-{{ pole }}`), elles sont déclarées dans la safelist de
+     tailwind.config.js : Tailwind ne génère que ce qu'il lit littéralement.
+
+    Usage : {% import '_frise_commande.html.twig' as frise %}
+            {{ frise.avancement(etapes, dossier.statut.rangDeSuivi, 'pole-marche') }}
+#}
+{% macro avancement(etapes, rang, pole) %}
+    {% set pole = pole|default('pole-marche') %}
+    <ol class="relative flex items-start justify-between pt-4">
+        {#
+            Le trait est posé derrière les pastilles, du centre de la première
+            au centre de la dernière — d'où les retraits latéraux, qui valent
+            la moitié d'une colonne.
+        #}
+        {% set retrait = (100 / etapes|length / 2)|round %}
+        <span class="absolute top-[34px] h-0.5 bg-outline-variant"
+              style="left: {{ retrait }}%; right: {{ retrait }}%" aria-hidden="true"></span>
+
+        {% if rang > 0 %}
+            <span class="absolute top-[34px] h-0.5 bg-{{ pole }}"
+                  style="left: {{ retrait }}%; width: {{ (rang / (etapes|length - 1) * (100 - 2 * retrait))|round }}%"
+                  aria-hidden="true"></span>
+        {% endif %}
+
+        {% for i, etape in etapes %}
+            {% set atteinte = i <= rang %}
+            {% set courante = i == rang %}
+            <li class="relative z-10 flex flex-col items-center gap-2 text-center"
+                style="width: {{ (100 / etapes|length)|round(2) }}%"
+                {{ courante ? 'aria-current="step"' : '' }}>
+                <span class="flex h-10 w-10 items-center justify-center rounded-full
+                             {{ atteinte ? 'bg-' ~ pole ~ ' text-white' : 'bg-surface-container-highest text-outline' }}
+                             {{ courante ? 'ring-4 ring-' ~ pole ~ '/20' : '' }}">
+                    <span class="material-symbols-outlined text-[20px]"
+                          {% if atteinte %}style="font-variation-settings: 'FILL' 1;"{% endif %}>
+                        {{- etape.icone -}}
+                    </span>
+                </span>
+                <span class="text-xs font-bold {{ atteinte ? 'text-' ~ pole : 'text-outline' }}">
+                    {{ etape.libelle }}
+                </span>
+                {% if courante %}
+                    <span class="text-[10px] text-on-surface-variant">Actuel</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+{% endmacro %}
+
+{# Ce qu'on affiche à la place, quand il n'y a plus d'avancement à raconter. #}
+{% macro annulee(message) %}
+    <p class="rounded-xl bg-error-container px-4 py-3 text-sm text-on-error-container">
+        {{ message }}
+    </p>
+{% endmacro %}
