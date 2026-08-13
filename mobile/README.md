@@ -121,13 +121,28 @@ Toute adresse autre que celles déjà listées doit être ajoutée à
 sans quoi Android bloquera la connexion en clair — silencieusement, du point de
 vue de l'application.
 
-### Trafic en clair : développement seulement
+### Trafic en clair : nominatif des deux côtés
 
-`network_security_config.xml` vit dans `src/debug`. Il n'entre **pas** dans une
-compilation `release`, qui reste soumise au défaut d'Android : HTTP refusé
-depuis l'API 28. Élever le drapeau dans le manifeste principal aurait couvert
-les deux variantes d'un coup — et personne ne s'en serait aperçu avant la mise
-en ligne.
+Il existe **deux** `network_security_config.xml`, et la distinction est le seul
+garde-fou contre un binaire distribué qui parlerait en clair sans qu'on le
+sache :
+
+| Fichier | Variante | Hôtes autorisés |
+|---|---|---|
+| `android/app/src/debug/res/xml/` | `debug` | postes de développement, émulateur, serveur de production |
+| `android/app/src/main/res/xml/` | `release`, `profile` | **le seul hôte de production** |
+
+Le second existe parce que le serveur ne porte pas encore de certificat : sans
+lui, l'APK distribué s'installerait, s'ouvrirait, et échouerait sur chaque
+appel réseau — un échec qui ressemble à une panne de serveur. L'exception est
+nominative : tout autre domaine reste refusé, et le jour où le certificat sera
+posé, il suffit de vider le bloc `<domain-config>` et de recompiler.
+
+Le manifeste principal déclare aussi `INTERNET`, que le gabarit de Flutter ne
+pose que dans `src/debug` et `src/profile` : sans cette ligne, une compilation
+`release` n'atteint aucune adresse.
+
+Voir [`docs/deploiement.md`](../docs/deploiement.md) § HTTPS.
 
 ---
 
@@ -300,15 +315,47 @@ Les deux APK portent des `applicationId` distincts
 (`ci.methoservices.client` et `ci.methoservices.collecteur`) : un agent qui est
 aussi client peut donc installer les deux sur le même téléphone.
 
+### APK de distribution
+
+Les commandes ci-dessus produisent des binaires de **débogage**, bons pour
+essayer sur son propre téléphone. Ce qui part chez les utilisateurs se compile
+autrement :
+
+```powershell
+.\construire_apk.ps1                        # les deux
+.\construire_apk.ps1 -Application client    # une seule
+.\construire_apk.ps1 -UrlApi https://…      # autre serveur
+```
+
+Le script pose ce qui ne se devine pas et ne se voit qu'après coup, une fois
+l'APK installé chez quelqu'un :
+
+- l'adresse de l'API, **gravée dans le binaire** par `--dart-define` — il
+  n'existe aucun écran de réglage ;
+- la signature de distribution (`android/key.properties`), sans laquelle
+  l'application ne pourra jamais être mise à jour ;
+- le refus de compiler contre un hôte HTTP absent de la politique réseau
+  Android.
+
+Il dépose les binaires et un manifeste `applications.json` dans `public/apk/`,
+que le back office lit pour afficher version, taille, empreinte et QR code
+(**Outils → Applications mobiles**). La mise en ligne est décrite dans
+[`docs/deploiement.md`](../docs/deploiement.md).
+
 ### Version web
 
 Servie par Apache depuis `public/mobile/`, **à la même origine que l'API** —
 c'est ce qui dispense d'installer un bundle CORS côté Symfony.
 
 ```powershell
-.\deployer_web.ps1                          # les deux
+.\deployer_web.ps1                          # les deux, pour XAMPP
 .\deployer_web.ps1 -Application collecteur  # une seule
+.\deployer_web.ps1 -Cible production        # pour le VPS
 ```
+
+`-Cible production` compile pour la **racine du domaine** ; sans lui, le
+préfixe `/metho-services/public` du poste XAMPP est embarqué dans la page, qui
+s'affiche alors sans jamais joindre l'API.
 
 | | |
 |---|---|

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -278,7 +279,12 @@ class _EcranConnexionState extends ConsumerState<EcranConnexion> {
                   ),
             ),
 
-          if (Environnement.estEnClair) ...[
+          // Uniquement en développement. L'adresse du serveur et le fait
+          // qu'elle soit en clair intéressent celui qui compile ; l'affichage
+          // sur un APK distribué inquiéterait l'utilisateur sans lui donner
+          // le moindre moyen d'agir. Le passage en HTTPS se règle côté
+          // serveur — voir docs/deploiement.md.
+          if (kDebugMode && Environnement.estEnClair) ...[
             const SizedBox(height: Espace.lg),
             _MentionDeveloppement(url: Environnement.urlApi),
           ],

@@ -42,6 +42,13 @@ yarn-error.log
 # sans rien apporter qu'un `flutter build web` ne reproduise.
 /public/mobile/
 
+# APK déposés par mobile/construire_apk.ps1 (~50 Mo pièce), et le manifeste qui
+# les décrit. Même raison : un binaire par publication ferait grossir
+# l'historique sans fin. Le `.htaccess` du dossier, lui, est versionné — c'est
+# du code de configuration, et son absence casserait le téléchargement.
+/public/apk/*
+!/public/apk/.htaccess
+
 ###> phpunit/phpunit ###
 /phpunit.xml
 /.phpunit.cache/

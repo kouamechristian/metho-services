@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Politique reseau des variantes distribuees (`release`, `profile`).
+
+    ─────────────────────────────────────────────────────────────────────────
+     POURQUOI CE FICHIER EXISTE — ET POURQUOI IL DOIT DISPARAITRE
+
+     Depuis l'API 28, Android refuse le HTTP en clair. C'est le bon defaut :
+     un jeton JWT qui voyage en clair sur un reseau mobile se lit avec
+     n'importe quel outil de capture, et le porteur du jeton EST
+     l'utilisateur pendant quinze minutes.
+
+     Le serveur ne sert aujourd'hui qu'en HTTP. L'exception ci-dessous est
+     donc la seule facon de rendre l'application utilisable — mais elle est
+     nominative : elle ne couvre QUE l'hote de production. Tout autre
+     domaine reste soumis au refus par defaut, et le jour ou le certificat
+     TLS sera pose, il n'y aura qu'a supprimer le bloc et recompiler.
+
+     A FAIRE : poser un certificat (Let's Encrypt accepte les domaines
+     nip.io), passer API_BASE_URL en https://, puis vider ce fichier de son
+     `domain-config`. Voir docs/deploiement.md § HTTPS.
+    ─────────────────────────────────────────────────────────────────────────
+
+    La variante `debug` porte son propre fichier de meme nom
+    (`src/debug/res/xml/`), qui remplace celui-ci : les adresses des postes de
+    developpement n'ont donc pas a figurer ici.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Serveur de production, en attendant HTTPS. -->
+        <domain includeSubdomains="false">metho-services.31.207.39.182.nip.io</domain>
+    </domain-config>
+</network-security-config>

@@ -1,0 +1,171 @@
+{#
+    Page publique de téléchargement des applications Android.
+
+    ─────────────────────────────────────────────────────────────────────────
+     LA MOITIÉ DE CETTE PAGE EXPLIQUE UNE MANŒUVRE ANDROID
+
+     Une application distribuée hors du Play Store se heurte à deux refus du
+     système : le navigateur avertit qu'un fichier « peut endommager
+     l'appareil », puis l'installateur réclame une autorisation pour la source.
+
+     Sans explication préalable, l'utilisateur s'arrête au premier écran — il a
+     raison de s'arrêter, c'est exactement l'avertissement qui protège des
+     applications frauduleuses. La marche à suivre est donc affichée AVANT le
+     bouton, et non dans une aide qu'il faudrait aller chercher.
+    ─────────────────────────────────────────────────────────────────────────
+#}
+{% extends 'site/base.html.twig' %}
+{% import 'site/_ui.html.twig' as site %}
+
+{% block title %}Applications mobiles — Metho Services{% endblock %}
+
+{% block contenu %}
+    {{ site.hero_pole(
+        'primary',
+        'Applications mobiles',
+        'Metho Services dans votre poche',
+        'Commandez au marché, suivez vos dossiers et vos factures depuis votre téléphone. Les agents
+         disposent de leur propre application pour leurs missions et leurs dépenses.',
+        'phone_android'
+    ) }}
+
+    <section class="py-12 sm:py-16">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            {% set publiees = applications|filter(a => a.disponible) %}
+
+            {% if publiees is empty %}
+                <div class="mx-auto max-w-2xl rounded-xl border border-outline-variant
+                            bg-surface-container-lowest p-8 text-center">
+                    <span class="material-symbols-outlined mb-3 block text-4xl text-outline-variant">hourglass_empty</span>
+                    <h2 class="font-headline text-xl font-bold text-on-surface">Bientôt disponibles</h2>
+                    <p class="mt-2 text-on-surface-variant">
+                        Les applications mobiles sont en cours de publication. En attendant, l'ensemble des
+                        services est accessible depuis ce site, y compris sur téléphone.
+                    </p>
+                    <p class="mt-5">
+                        <a href="{{ path('app_home') }}"
+                           class="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm
+                                  font-semibold text-on-primary hover:brightness-110">
+                            <span class="material-symbols-outlined text-[18px]">arrow_back</span> Retour à l'accueil
+                        </a>
+                    </p>
+                </div>
+            {% else %}
+                <div class="grid gap-6 lg:grid-cols-2">
+                    {% for application in publiees %}
+                        {% set client = application.code == 'client' %}
+                        <article class="flex h-full flex-col rounded-xl border border-outline-variant
+                                        bg-surface-container-lowest p-6">
+                            <div class="flex items-start gap-4">
+                                <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl
+                                             {{ client ? 'bg-primary/10 text-primary' : 'bg-tertiary/10 text-tertiary' }}">
+                                    <span class="material-symbols-outlined text-[28px]">
+                                        {{ client ? 'storefront' : 'assignment_ind' }}
+                                    </span>
+                                </span>
+                                <div class="min-w-0">
+                                    <h2 class="font-headline text-xl font-bold text-on-surface">{{ application.libelle }}</h2>
+                                    <p class="mt-1 text-sm text-on-surface-variant">{{ application.description }}</p>
+                                </div>
+                            </div>
+
+                            {% if not client %}
+                                {#
+                                    Dit ici, et non après le téléchargement : un
+                                    client qui installerait l'application des
+                                    agents n'obtiendrait qu'un refus de
+                                    connexion, sans comprendre pourquoi.
+                                #}
+                                <p class="mt-4 flex items-start gap-2 rounded-lg bg-surface-container-low px-3 py-2
+                                          text-sm text-on-surface-variant">
+                                    <span class="material-symbols-outlined text-[18px]">badge</span>
+                                    Réservée aux agents de Metho Services : la connexion demande un compte
+                                    interne.
+                                </p>
+                            {% endif %}
+
+                            <dl class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-on-surface-variant">
+                                {% if application.version %}
+                                    <div class="flex gap-2">
+                                        <dt>Version</dt>
+                                        <dd class="font-semibold text-on-surface">{{ application.version }}</dd>
+                                    </div>
+                                {% endif %}
+                                {% if application.taille() %}
+                                    <div class="flex gap-2">
+                                        <dt>Taille</dt>
+                                        <dd class="font-semibold text-on-surface">{{ application.taille() }}</dd>
+                                    </div>
+                                {% endif %}
+                                <div class="flex gap-2">
+                                    <dt>Système</dt>
+                                    <dd class="font-semibold text-on-surface">Android 7 ou plus récent</dd>
+                                </div>
+                            </dl>
+
+                            <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-outline-variant pt-5">
+                                {#
+                                    `app.request.basePath` et non `asset()` :
+                                    le binaire n'est pas géré par AssetMapper,
+                                    et `asset()` rend alors le chemin tel quel,
+                                    sans le préfixe du sous-dossier. Le lien
+                                    fonctionne à la racine d'un domaine et casse
+                                    sous XAMPP — un écart qui ne se voit pas en
+                                    production.
+
+                                    `download` impose le nom du fichier
+                                    enregistré : sans lui, certains navigateurs
+                                    mobiles inventent un nom sans extension, et
+                                    l'installateur Android refuse alors d'ouvrir
+                                    le fichier.
+                                #}
+                                <a href="{{ app.request.basePath ~ application.cheminPublic }}" download="{{ application.fichier }}"
+                                   class="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold
+                                          transition hover:brightness-110
+                                          {{ client ? 'bg-primary text-on-primary' : 'bg-tertiary text-on-tertiary' }}">
+                                    <span class="material-symbols-outlined text-[18px]">download</span>
+                                    Télécharger pour Android
+                                </a>
+                                <span class="text-xs text-on-surface-variant">Fichier .apk</span>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+
+                {# --- Marche à suivre ---------------------------------------- #}
+                <div class="mt-10 rounded-xl border border-outline-variant bg-surface-container-low p-6 sm:p-8">
+                    <h2 class="font-headline text-lg font-bold text-on-surface">Comment installer&nbsp;?</h2>
+                    <p class="mt-1 text-sm text-on-surface-variant">
+                        Ces applications ne passent pas par le Play&nbsp;Store. Android demande donc une
+                        autorisation la première fois — c'est normal, et cela ne se demande qu'une fois.
+                    </p>
+
+                    <ol class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {% for etape in [
+                            {titre: 'Téléchargez', texte: 'Appuyez sur le bouton ci-dessus depuis votre téléphone. Le navigateur peut demander de confirmer le téléchargement.'},
+                            {titre: 'Ouvrez le fichier', texte: 'Depuis la notification de téléchargement, ou dans « Fichiers » puis « Téléchargements ».'},
+                            {titre: 'Autorisez la source', texte: 'Android propose d\'autoriser votre navigateur à installer des applications. Acceptez, puis revenez en arrière.'},
+                            {titre: 'Installez', texte: 'Appuyez sur « Installer ». L\'application apparaît ensuite avec vos autres applications.'}
+                        ] %}
+                            <li class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
+                                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10
+                                             font-bold text-primary">{{ loop.index }}</span>
+                                <p class="mt-3 font-semibold text-on-surface">{{ etape.titre }}</p>
+                                <p class="mt-1 text-sm text-on-surface-variant">{{ etape.texte }}</p>
+                            </li>
+                        {% endfor %}
+                    </ol>
+
+                    <p class="mt-5 flex items-start gap-2 text-sm text-on-surface-variant">
+                        <span class="material-symbols-outlined text-[20px]">verified_user</span>
+                        <span>
+                            Téléchargez toujours depuis cette page. Un fichier reçu par message ou trouvé
+                            ailleurs peut avoir été modifié&nbsp;: il ne serait alors plus l'application de
+                            Metho&nbsp;Services.
+                        </span>
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

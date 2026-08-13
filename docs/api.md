@@ -13,6 +13,25 @@ l'application mobile des agents. Elle est documentée en OpenAPI et explorable d
 | Traduction des erreurs | [`src/EventSubscriber/ExceptionApiSubscriber.php`](../src/EventSubscriber/ExceptionApiSubscriber.php) |
 | Pare-feu | [`config/packages/security.yaml`](../config/packages/security.yaml) |
 
+### Où répond l'API
+
+| Environnement | Racine |
+|---|---|
+| Production | `http://metho-services.31.207.39.182.nip.io` |
+| Poste XAMPP | `http://localhost/metho-services/public` |
+
+Les chemins ci-dessous s'ajoutent à cette racine : en production, la connexion est donc
+`POST http://metho-services.31.207.39.182.nip.io/api/auth/connexion`.
+
+Les applications mobiles reçoivent cette racine **à la compilation**
+(`--dart-define=API_BASE_URL`), pas à l'exécution : elle est gravée dans le binaire. Changer
+l'adresse du serveur oblige à recompiler et à rediffuser les applications — voir
+[deploiement.md](deploiement.md).
+
+> **Le service est aujourd'hui servi en clair.** Les jetons circulent donc sans chiffrement.
+> Le passage en HTTPS, et les trois étapes qu'il impose côté mobile, sont décrits dans
+> [deploiement.md § HTTPS](deploiement.md#7-https).
+
 ---
 
 ## 1. Le choix : contrôleurs dédiés, pas API Platform

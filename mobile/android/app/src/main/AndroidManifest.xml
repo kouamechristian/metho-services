@@ -1,8 +1,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+        Acces au reseau.
+
+        Le gabarit de Flutter ne declare cette permission que dans `src/debug`
+        et `src/profile` — assez pour `flutter run`, pas pour un APK distribue :
+        sans cette ligne, la variante `release` s'installe, s'ouvre, et
+        n'atteint aucune adresse. L'echec ressemble a une panne de serveur
+        (« connexion impossible » sur chaque ecran) alors que c'est le systeme
+        qui refuse la socket.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="@string/nom_application"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:networkSecurityConfig="@xml/network_security_config">
         <activity
             android:name=".MainActivity"
             android:exported="true"

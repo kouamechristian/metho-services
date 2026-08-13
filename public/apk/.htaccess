@@ -1,0 +1,24 @@
+# Binaires Android servis directement par le serveur web, sans passer par PHP.
+#
+#  * `AddType` : sans lui, Apache ne connaît pas l'extension `.apk` et sert le
+#    fichier sans type. Certains navigateurs mobiles l'affichent alors comme
+#    une page illisible au lieu de le télécharger, et l'installation ne
+#    démarre jamais.
+#
+#  * `RewriteEngine Off` : le `.htaccess` de `public/` renvoie vers le
+#    contrôleur frontal tout ce qui n'est pas un fichier existant. La règle ne
+#    gêne pas les APK — ce sont des fichiers — mais la neutraliser ici évite
+#    qu'une future règle du dossier parent ne s'applique à des binaires.
+#
+#  * `Options -Indexes` : personne n'a à parcourir le répertoire. Sans cette
+#    ligne, une configuration serveur permissive exposerait la liste des
+#    fichiers, y compris ceux d'une publication en cours.
+<IfModule mod_mime.c>
+    AddType application/vnd.android.package-archive .apk
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine Off
+</IfModule>
+
+Options -Indexes

@@ -14,24 +14,29 @@ class Environnement {
 
   /// Racine de l'API.
   ///
-  /// Le défaut vise le poste de développement **sur le réseau local**, et non
-  /// `localhost` : depuis un téléphone branché en USB, `localhost` désigne le
-  /// téléphone lui-même. C'est l'erreur qui coûte le plus de temps quand on
-  /// débute sur appareil physique.
+  /// Le défaut vise le **serveur de production**, et c'est délibéré : un APK
+  /// compilé sans `--dart-define` est un APK qu'on distribue par erreur avec
+  /// l'adresse d'un poste de développement, et qui ne joint rien chez
+  /// l'utilisateur. Le défaut le plus sûr est donc celui qui fonctionne pour
+  /// tout le monde ; c'est au développeur de passer la sienne.
   ///
-  /// Pour un autre poste :
+  /// Sur le poste de développement, ne pas utiliser `localhost` : depuis un
+  /// téléphone branché en USB, il désigne le téléphone lui-même. C'est
+  /// l'erreur qui coûte le plus de temps quand on débute sur appareil
+  /// physique.
   ///
   ///     flutter run --dart-define=API_BASE_URL=http://192.168.1.42/metho-services/public
   ///
-  /// Pour la version web servie par Symfony, la valeur est **relative**
-  /// (`/metho-services/public`) : la page et l'API partagent alors la même
-  /// origine, et le navigateur n'a aucun contrôle CORS à faire.
+  /// Pour la version web servie par Symfony, la valeur est **relative** (en
+  /// production, la chaîne vide : l'application est servie sous la racine du
+  /// domaine). La page et l'API partagent alors la même origine, et le
+  /// navigateur n'a aucun contrôle CORS à faire. Voir `deployer_web.ps1`.
   ///
-  /// Le défaut ci-dessous suit le bail DHCP du poste : s'il change, c'est la
-  /// première chose à vérifier quand l'application ne joint plus rien.
+  /// L'absence de `/` final est une convention tenue par tout le code : les
+  /// chemins passés à [Passerelle] commencent tous par `/`.
   static const String urlApi = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.68/metho-services/public',
+    defaultValue: 'http://metho-services.31.207.39.182.nip.io',
   );
 
   /// Identifiant client **serveur** du projet Google, pour la connexion par
@@ -76,8 +81,10 @@ class Environnement {
 
   /// Vrai quand l'API est jointe en clair (HTTP).
   ///
-  /// Toléré en développement seulement — le manifeste Android n'autorise le
-  /// trafic en clair que dans la variante `debug`. Sert ici à afficher un
-  /// avertissement visible plutôt qu'à laisser croire que c'est normal.
+  /// C'est aujourd'hui le cas en production : le serveur ne porte pas encore
+  /// de certificat, et Android l'accepte par une exception nominative
+  /// (`res/xml/network_security_config.xml`). Sert ici à afficher un
+  /// avertissement visible plutôt qu'à laisser croire que c'est normal — il
+  /// disparaîtra de lui-même le jour où l'adresse passera en `https://`.
   static bool get estEnClair => urlApi.startsWith('http://');
 }

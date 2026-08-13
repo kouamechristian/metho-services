@@ -21,6 +21,23 @@ parameters:
     app.livrables_dir_defaut: '%kernel.project_dir%/var/uploads/livrables'
     app.livrables_dir: '%env(default:app.livrables_dir_defaut:LIVRABLES_DIR)%'
 
+    # Applications Android distribuées (APK) et leur manifeste de compilation.
+    #
+    # DANS public/, contrairement aux répertoires ci-dessus, et c'est
+    # délibéré : ces fichiers sont faits pour être téléchargés sans compte,
+    # depuis un téléphone, souvent à partir d'un lien reçu par message. Les
+    # passer par un contrôleur habilité rendrait le partage impossible.
+    #
+    # `apk/` et non `telechargements/` : la page qui les présente occupe
+    # l'adresse /telechargements (App\Controller\TelechargementController), et
+    # un répertoire de même nom la masquerait — Apache sert ce qui existe sur
+    # le disque avant de passer la main à Symfony.
+    #
+    # Ils sont déposés par mobile\construire_apk.ps1, et ne sont pas versionnés
+    # (~50 Mo par binaire) : la mise en ligne les transfère à part. Voir
+    # docs/deploiement.md.
+    app.telechargements_dir: '%kernel.project_dir%/public/apk'
+
     # Photos des véhicules du parc. Mêmes exigences : l'immatriculation est
     # lisible sur le cliché, la photo n'est donc pas servie directement par le
     # serveur web mais par VehiculeController, qui vérifie l'habilitation.

@@ -1,0 +1,12 @@
+# Surcharges de l'environnement de test.
+#
+# Chargé automatiquement après `services.yaml` (MicroKernelTrait), et
+# uniquement quand APP_ENV=test.
+parameters:
+    # Les tests déposent et effacent de faux binaires pour éprouver les deux
+    # états de l'écran de téléchargement — publié, et pas encore publié. Les
+    # laisser écrire dans `public/apk/` reviendrait à effacer les vrais
+    # binaires du poste, et à faire dépendre le résultat des tests de ce qui
+    # traîne dans ce répertoire : la suite passerait ou non selon qu'une
+    # compilation a eu lieu depuis.
+    app.telechargements_dir: '%kernel.cache_dir%/apk'

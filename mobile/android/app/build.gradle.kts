@@ -1,9 +1,25 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Cle de signature des binaires distribues.
+//
+// Le fichier `android/key.properties` n'est pas versionne : il porte le mot de
+// passe du magasin de cles. Sur un poste qui ne l'a pas — une machine
+// d'integration, un depot fraichement clone —, la compilation ne doit pas
+// echouer pour autant : elle retombe sur la cle de debogage (voir plus bas), et
+// produit un binaire installable mais NON distribuable.
+val proprietesSignature = Properties().apply {
+    val fichier = rootProject.file("key.properties")
+    if (fichier.exists()) fichier.inputStream().use { load(it) }
+}
+
+val signatureDisponible = proprietesSignature.containsKey("storeFile")
 
 android {
     namespace = "ci.methoservices.metho_services_mobile"
@@ -70,11 +86,37 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (signatureDisponible) {
+            create("distribution") {
+                // Chemin relatif au dossier `android/`, la ou vit
+                // `key.properties` : c'est le seul repere stable entre un
+                // poste de developpement et une machine de compilation.
+                storeFile = rootProject.file(proprietesSignature.getProperty("storeFile"))
+                storePassword = proprietesSignature.getProperty("storePassword")
+                keyAlias = proprietesSignature.getProperty("keyAlias")
+                keyPassword = proprietesSignature.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // La cle de debogage est partagee par tous les SDK Android du
+            // monde : un APK qui en porte la signature peut etre remplace par
+            // n'importe qui. Elle ne sert donc qu'a garder `flutter run
+            // --release` utilisable sur un poste sans `key.properties` — la
+            // compilation avertit alors, et le binaire ne doit pas sortir.
+            signingConfig = if (signatureDisponible) {
+                signingConfigs.getByName("distribution")
+            } else {
+                logger.warn(
+                    "ATTENTION : android/key.properties absent — la variante " +
+                        "release sera signee avec la cle de DEBOGAGE et ne doit pas " +
+                        "etre distribuee. Voir docs/deploiement.md."
+                )
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

@@ -39,6 +39,7 @@ final class SiteVitrineTest extends CasApi
         yield 'demande de commande' => ['/demandes/commande'];
         yield 'demande de prestation' => ['/demandes/prestation'];
         yield 'demande de réservation' => ['/demandes/reservation'];
+        yield 'applications mobiles' => ['/telechargements'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('pagesPubliques')]

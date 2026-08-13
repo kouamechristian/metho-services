@@ -26,5 +26,14 @@
         <!-- Redirection de port ADB : `adb reverse tcp:8000 tcp:8000`. -->
         <domain includeSubdomains="false">localhost</domain>
         <domain includeSubdomains="false">127.0.0.1</domain>
+
+        <!--
+            Serveur de production, tant qu'il sert en HTTP.
+
+            Ce fichier remplace celui de `src/main` dans la variante de
+            débogage : sans cette ligne, un `flutter run` pointé sur le VPS
+            échouerait là où l'APK distribué, lui, passe.
+        -->
+        <domain includeSubdomains="false">metho-services.31.207.39.182.nip.io</domain>
     </domain-config>
 </network-security-config>

@@ -103,6 +103,15 @@
                     {{ menu.entree(path('app_admin_formule_index'), 'Grille tarifaire', 'sell', route starts with 'app_admin_formule' or route starts with 'app_admin_palier') }}
                 {% endif %}
 
+                {#
+                    Sans condition d'habilitation : la page ne fait que
+                    présenter des adresses publiques, et tout le personnel a
+                    besoin d'installer l'application ou d'envoyer le lien à un
+                    client. `^/admin` exige déjà BACKOFFICE_ACCESS.
+                #}
+                <p class="px-3 pb-1 pt-4 text-label-sm uppercase tracking-wider text-outline">Outils</p>
+                {{ menu.entree(path('app_admin_application_index'), 'Applications mobiles', 'phone_android', route starts with 'app_admin_application') }}
+
                 {% if is_granted('USER_LIST') or is_granted('AUDIT_LOG_VIEW') %}
                     <p class="px-3 pb-1 pt-4 text-label-sm uppercase tracking-wider text-outline">Administration</p>
                 {% endif %}

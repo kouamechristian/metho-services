@@ -1,0 +1,142 @@
+{#
+    Applications mobiles : ce qui est publié, et comment le transmettre.
+
+    L'écran est fait pour deux gestes, et rien d'autre : installer
+    l'application sur son propre téléphone (le QR code), et envoyer le lien à
+    quelqu'un (l'adresse, sélectionnable d'un clic). Le reste — version,
+    empreinte, date, adresse d'API embarquée — sert à répondre à la seule
+    question qui se pose ensuite : « celle que j'ai sur mon téléphone, c'est
+    bien celle-là ? »
+#}
+{% extends 'admin/base.html.twig' %}
+{% import 'admin/_ui.html.twig' as ui %}
+
+{% block admin_title %}Applications mobiles{% endblock %}
+
+{% block contenu %}
+    {{ ui.entete(
+        'Applications mobiles',
+        'Les applications Android de Metho Services. <strong>Le lien est public</strong> : il peut être envoyé
+         directement à un client ou à un agent, sans qu\'il ait besoin d\'un compte pour télécharger.',
+        '<a href="' ~ path('app_telechargements') ~ '" target="_blank" rel="noopener"
+            class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest
+                   px-4 py-2 text-sm font-semibold text-on-surface hover:bg-surface-container-high">
+             <span class="material-symbols-outlined text-[18px]">open_in_new</span> Voir la page publique
+         </a>'
+    ) }}
+
+    <div class="grid gap-5 lg:grid-cols-2">
+        {% for application in applications %}
+            {% set adresse = adresses[application.code] %}
+
+            <section class="flex flex-col rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg
+                                     {{ application.code == 'client' ? 'bg-primary/10 text-primary' : 'bg-tertiary/10 text-tertiary' }}">
+                            <span class="material-symbols-outlined">
+                                {{ application.code == 'client' ? 'storefront' : 'assignment_ind' }}
+                            </span>
+                        </span>
+                        <div class="min-w-0">
+                            <h3 class="font-headline text-base font-bold text-on-surface">{{ application.libelle }}</h3>
+                            <p class="mt-1 text-sm text-on-surface-variant">{{ application.description }}</p>
+                        </div>
+                    </div>
+                    {{ application.disponible
+                        ? ui.badge('Publiée', 'succes')
+                        : ui.badge('Pas encore publiée', 'neutre') }}
+                </div>
+
+                {% if application.disponible %}
+                    <div class="mt-5 flex flex-col gap-5 sm:flex-row">
+                        {# --- QR code : installer sur son propre téléphone --- #}
+                        <div class="shrink-0 text-center">
+                            <div class="inline-block rounded-lg border border-outline-variant bg-white p-2">
+                                {# Le SVG est intégré à la page : aucune requête réseau. #}
+                                <img src="{{ qrcodes[application.code] }}" alt="QR code de téléchargement"
+                                     width="132" height="132" class="block h-[132px] w-[132px]">
+                            </div>
+                            <p class="mt-2 text-xs text-on-surface-variant">Scannez pour installer</p>
+                        </div>
+
+                        {# --- Identité du binaire ---------------------------- #}
+                        <div class="min-w-0 flex-1">
+                            {{ ui.fiche([
+                                {libelle: 'Version', valeur: application.version ?? '—'},
+                                {libelle: 'Taille', valeur: application.taille() ?? '—'},
+                                {libelle: 'Publiée le', valeur: application.publieLe
+                                    ? application.publieLe|format_datetime('medium', 'short', locale='fr')
+                                    : '—'},
+                                {libelle: 'Empreinte', valeur: '<code class="rounded bg-surface-container-high px-1.5 py-0.5 text-xs">'
+                                    ~ (application.empreinteCourte() ?? '—')|e ~ '</code>', html: true},
+                                {libelle: 'Serveur', valeur: '<span class="break-all text-xs">' ~ (application.urlApi ?? '—')|e ~ '</span>', html: true}
+                            ]) }}
+                        </div>
+                    </div>
+
+                    {# --- Adresse à partager ------------------------------- #}
+                    <div class="mt-4">
+                        <label for="lien-{{ application.code }}"
+                               class="text-label-sm uppercase tracking-wider text-on-surface-variant">
+                            Lien de téléchargement
+                        </label>
+                        {#
+                            Un champ en lecture seule plutôt qu'un simple texte :
+                            un clic le sélectionne en entier, ce qui est
+                            exactement le geste qu'on vient faire ici. Copier une
+                            adresse longue à la souris rate régulièrement le
+                            dernier caractère.
+                        #}
+                        <input id="lien-{{ application.code }}" type="text" readonly
+                               value="{{ adresse }}" onclick="this.select()"
+                               class="mt-1 w-full rounded-lg border border-outline-variant bg-surface-container-low
+                                      px-3 py-2 font-mono text-xs text-on-surface">
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap gap-2 border-t border-outline-variant pt-4">
+                        {#
+                            `app.request.basePath` et non `asset()` : le binaire
+                            n'est pas géré par AssetMapper, et `asset()` rendrait
+                            le chemin sans le préfixe du sous-dossier.
+                        #}
+                        {{ ui.lien(app.request.basePath ~ application.cheminPublic, 'Télécharger l\'APK', 'download', 'primaire',
+                            'download="' ~ application.fichier ~ '"') }}
+                    </div>
+                {% else %}
+                    <div class="mt-5 rounded-lg border border-dashed border-outline-variant
+                                bg-surface-container-low px-4 py-5 text-sm text-on-surface-variant">
+                        <p class="mb-2">
+                            Aucun binaire n'a encore été déposé pour cette application. Compilez-la depuis le
+                            poste de développement :
+                        </p>
+                        <code class="block overflow-x-auto rounded bg-surface-container-high px-3 py-2 text-xs">
+                            cd mobile ; .\construire_apk.ps1 -Application {{ application.code }}
+                        </code>
+                        <p class="mt-2">
+                            Puis transférez <code>public/apk/</code> sur le serveur — voir
+                            <code>docs/deploiement.md</code>.
+                        </p>
+                    </div>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+
+    {% if applications|filter(a => a.enClair())|length > 0 %}
+        {{ ui.note(
+            '<strong>Les applications publiées joignent le serveur en HTTP.</strong> Les identifiants et les
+             jetons de session circulent donc sans chiffrement. Poser un certificat sur le domaine puis
+             recompiler avec une adresse <code>https://</code> ferme ce point — voir
+             <code>docs/deploiement.md</code>, section HTTPS.',
+            'gpp_maybe'
+        ) }}
+    {% endif %}
+
+    {{ ui.note(
+        'Android bloque par défaut l\'installation d\'une application obtenue hors du Play Store : au premier
+         essai, le téléphone propose d\'autoriser la source (le navigateur) — c\'est normal, et cela ne se
+         demande qu\'une fois. La page publique explique la manœuvre aux utilisateurs.',
+        'android'
+    ) }}
+{% endblock %}

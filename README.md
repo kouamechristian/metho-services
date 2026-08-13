@@ -189,3 +189,25 @@ php bin/console make:auth          # formulaire de connexion
 
 En production : `APP_ENV=prod`, puis `composer install --no-dev --optimize-autoloader`
 et `php bin/console cache:clear`.
+
+---
+
+## Mise en ligne
+
+Le site est servi par <http://metho-services.31.207.39.182.nip.io>. La procédure complète —
+VirtualHost, base, clés JWT, assets, publication des applications mobiles et passage en
+HTTPS — est décrite dans **[docs/deploiement.md](docs/deploiement.md)**.
+
+```bash
+# sur le serveur, à chaque mise à jour
+git pull && ./deploiement/mise_en_ligne.sh
+```
+
+```powershell
+# sur le poste, quand les applications mobiles changent
+cd mobile ; .\construire_apk.ps1 ; .\deployer_web.ps1 -Cible production
+cd .. ; .\deploiement\transferer.ps1
+```
+
+Les binaires Android sont ensuite proposés sur `/telechargements` (page publique) et suivis
+dans le back office, sous **Outils → Applications mobiles**.

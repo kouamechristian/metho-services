@@ -1,6 +1,7 @@
 # Construit les deux applications web et les installe sous `public/mobile/`.
 #
-#     .\deployer_web.ps1
+#     .\deployer_web.ps1                       # pour XAMPP (sous-dossier)
+#     .\deployer_web.ps1 -Cible production     # pour le VPS (racine du domaine)
 #     .\deployer_web.ps1 -Application collecteur
 #
 # Pourquoi un script plutot que deux lignes notees quelque part : la commande
@@ -14,18 +15,41 @@
 #  * le `.htaccess` doit etre recopie a la main — `flutter build` ignore les
 #    fichiers caches, et sans lui Apache renvoie le dossier vers Symfony, qui
 #    repond 404.
+#
+# ---------------------------------------------------------------------------
+#  LES DEUX CIBLES
+#
+#  En local, Symfony est servi depuis un sous-dossier d'Apache :
+#  l'application vit sous `/metho-services/public/mobile/client/`, et c'est ce
+#  prefixe que porte l'API. Sur le VPS, la racine du domaine EST `public/` :
+#  le prefixe disparait, l'application vit sous `/mobile/client/` et l'API
+#  repond a `/api/...`.
+#
+#  Compiler avec le mauvais prefixe donne une page qui s'affiche et qui ne
+#  joint rien — l'erreur ne se voit qu'a la premiere connexion. D'ou le
+#  parametre, plutot qu'une constante qu'on modifie a la main avant chaque
+#  mise en ligne.
+# ---------------------------------------------------------------------------
 
 param(
     # `client`, `collecteur`, ou `tout`.
     [ValidateSet('client', 'collecteur', 'tout')]
-    [string]$Application = 'tout'
+    [string]$Application = 'tout',
+
+    # `local` (XAMPP, sous-dossier) ou `production` (VPS, racine du domaine).
+    [ValidateSet('local', 'production')]
+    [string]$Cible = 'local'
 )
 
 $ErrorActionPreference = 'Stop'
 
 $mobile = $PSScriptRoot
 $public = Join-Path (Split-Path $mobile -Parent) 'public\mobile'
-$baseUrlApi = '/metho-services/public'
+
+# Chaine vide en production : l'application et l'API partagent la racine du
+# domaine. Dio recoit alors une `baseUrl` vide, et les chemins — qui commencent
+# tous par `/` — sont resolus par le navigateur contre l'origine de la page.
+$baseUrlApi = if ($Cible -eq 'production') { '' } else { '/metho-services/public' }
 
 # Ce que `web/` ne peut pas porter tout seul.
 #
@@ -89,7 +113,8 @@ function Publier([string]$nom) {
 
     Marquer $nom $cible
 
-    Write-Host "  OK  ->  http://localhost$baseUrlApi/mobile/$nom/" -ForegroundColor Green
+    $hote = if ($Cible -eq 'production') { 'http://metho-services.31.207.39.182.nip.io' } else { "http://localhost$baseUrlApi" }
+    Write-Host "  OK  ->  $hote/mobile/$nom/" -ForegroundColor Green
 }
 
 function Marquer([string]$nom, [string]$cible) {
